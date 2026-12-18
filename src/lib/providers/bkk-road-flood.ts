@@ -2,6 +2,31 @@ import { BkkRoadFloodSensor, BkkSensorStatus, BkkSensorType } from '@/types/bkk-
 import bmaProfilesDataset from '@/data/bma-sensor-profiles.json';
 
 const POP_ROADS_URL = 'https://flood.pop.in.th/api_roads.php';
+const BMA_RECORD_URL = 'https://floodbangkok.bangkok.go.th/api/flood/dashboard/last-record?limit=350';
+
+const MAX_STALENESS_MS = 3 * 60 * 60 * 1000; // 3 hours staleness threshold
+const MAX_FUTURE_TOLERANCE_MS = 15 * 60 * 1000; // 15 minutes future clock tolerance
+
+/**
+ * Parses a timestamp from POPNIX (Bangkok local time UTC+7 without offset) or BMA (UTC without Z)
+ * into a canonical ISO-8601 UTC string.
+ */
+export function parseRoadTimestamp(
+  ts: string | null | undefined,
+  defaultOffset: '+07:00' | 'Z' = '+07:00'
+): string | null {
+  if (!ts) return null;
+  const str = String(ts).trim();
+  if (!str) return null;
+
+  const normalized = str.replace(' ', 'T');
+  const withTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(normalized)
+    ? normalized
+    : `${normalized}${defaultOffset}`;
+
+  const d = new Date(withTz);
+  return isNaN(d.getTime()) ? null : d.toISOString();
+}
 
 export interface RawPopRoadRecord {
   code: string;
@@ -55,13 +80,23 @@ export function classifyBkkFloodStatus(
 /**
  * Normalizes a raw road/tunnel sensor record into the clean BKK Road Flood schema.
  */
-export function normalizeBkkRoadSensor(raw: RawPopRoadRecord): BkkRoadFloodSensor {
+export function normalizeBkkRoadSensor(
+  raw: RawPopRoadRecord,
+  nowMs: number = Date.now()
+): BkkRoadFloodSensor {
+  const parsedUpdatedAt = parseRoadTimestamp(raw.measured_at, '+07:00');
+  const recordTime = parsedUpdatedAt ? new Date(parsedUpdatedAt).getTime() : NaN;
+  const isStale = !isNaN(recordTime) && nowMs - recordTime > MAX_STALENESS_MS;
+  const isFuture = !isNaN(recordTime) && recordTime - nowMs > MAX_FUTURE_TOLERANCE_MS;
+
   const isOffline =
     raw.level === 'off' ||
     Boolean(raw.msg_fail && raw.msg_fail.trim() !== '') ||
     raw.depth === null ||
     raw.depth === undefined ||
-    isNaN(Number(raw.depth));
+    isNaN(Number(raw.depth)) ||
+    isStale ||
+    isFuture;
 
   const parsedDepth = isOffline ? null : Number(raw.depth);
   const { status, normalizedWaterLevelCm } = classifyBkkFloodStatus(parsedDepth, isOffline);
@@ -82,7 +117,7 @@ export function normalizeBkkRoadSensor(raw: RawPopRoadRecord): BkkRoadFloodSenso
     lng: Number(raw.lng),
     waterLevelCm: normalizedWaterLevelCm,
     status,
-    updatedAt: raw.measured_at || null,
+    updatedAt: parsedUpdatedAt,
   };
 }
 
@@ -108,6 +143,96 @@ export function getStaticFallbackBkkSensors(): BkkRoadFloodSensor[] {
       updatedAt: null,
     };
   });
+}
+
+/**
+ * Secondary direct BMA DDS fallback when POPNIX mirror is unreachable, stale, or failing.
+ */
+async function fetchDirectBmaRoadFloodFallback(timeoutMs: number): Promise<{
+  sensors: BkkRoadFloodSensor[];
+  updatedAt: string | null;
+  source: string;
+} | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(BMA_RECORD_URL, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ThailandFloodTracker/2.0',
+        'Referer': 'https://floodbangkok.bangkok.go.th/',
+        'Accept': 'application/json',
+      },
+      next: { revalidate: 180 },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) return null;
+    const json = await res.json();
+    const records: any[] = Array.isArray(json?.data) ? json.data : [];
+    if (records.length === 0) return null;
+
+    const recordByCode = new Map<string, any>();
+    for (const r of records) {
+      const code = r?.sensor_profile?.code;
+      if (code) recordByCode.set(String(code), r);
+    }
+
+    const nowMs = Date.now();
+    const staticSensors: any[] = (bmaProfilesDataset as any).sensors || [];
+    let latestUpdatedAt: string | null = null;
+
+    const sensors: BkkRoadFloodSensor[] = staticSensors.map((p) => {
+      const code = String(p.code || `FL.BKK.${p.id}`);
+      const rec = recordByCode.get(code);
+      const parsedUpdatedAt = parseRoadTimestamp(rec?.timestamp, 'Z');
+      const recordTime = parsedUpdatedAt ? new Date(parsedUpdatedAt).getTime() : NaN;
+      const isStale = !isNaN(recordTime) && nowMs - recordTime > MAX_STALENESS_MS;
+      const isFuture = !isNaN(recordTime) && recordTime - nowMs > MAX_FUTURE_TOLERANCE_MS;
+      const devStatus = rec?.sensor_profile?.device_status;
+      const isMalfunction = devStatus === 'malfunction' || devStatus === 'temporary_malfunction';
+      const rawFlood = rec?.flood_now;
+      const hasFlood = rawFlood !== null && rawFlood !== undefined && rawFlood !== '' && !isNaN(Number(rawFlood));
+
+      const isOffline = !rec || !parsedUpdatedAt || !hasFlood || isMalfunction || isStale || isFuture;
+      const { status, normalizedWaterLevelCm } = classifyBkkFloodStatus(
+        isOffline ? null : Number(rawFlood),
+        isOffline
+      );
+
+      if (!isOffline && parsedUpdatedAt && (!latestUpdatedAt || parsedUpdatedAt > latestUpdatedAt)) {
+        latestUpdatedAt = parsedUpdatedAt;
+      }
+
+      const isTunnel =
+        code.startsWith('TN.') ||
+        (typeof p.name === 'string' && p.name.includes('อุโมงค์'));
+
+      return {
+        id: code,
+        name: String(p.name || 'จุดตรวจวัดน้ำท่วมถนน'),
+        district: String(p.district || '').replace(/^เขต/, '').trim(),
+        type: isTunnel ? 'tunnel' : 'road',
+        lat: Number(p.latitude),
+        lng: Number(p.longitude),
+        waterLevelCm: normalizedWaterLevelCm,
+        status,
+        updatedAt: parsedUpdatedAt,
+      };
+    });
+
+    if (!latestUpdatedAt) return null;
+
+    return {
+      sensors,
+      updatedAt: latestUpdatedAt,
+      source: 'BMA DDS Direct (Fallback)',
+    };
+  } catch {
+    clearTimeout(timer);
+    return null;
+  }
 }
 
 /**
@@ -143,8 +268,19 @@ export async function fetchNormalizedBkkRoadFloods(timeoutMs: number = 8000): Pr
       throw new Error('Upstream returned empty roads array');
     }
 
-    const sensors = rawList.map(normalizeBkkRoadSensor);
-    const updatedAt = json?.summary?.latest || sensors.find((s) => s.updatedAt)?.updatedAt || new Date().toISOString();
+    if (json?.summary?.scrape_failing === true || json?.summary?.stale === true) {
+      const directFallback = await fetchDirectBmaRoadFloodFallback(Math.min(timeoutMs, 5000));
+      if (directFallback) {
+        return directFallback;
+      }
+    }
+
+    const nowMs = Date.now();
+    const sensors = rawList.map((r) => normalizeBkkRoadSensor(r, nowMs));
+    const updatedAt =
+      parseRoadTimestamp(json?.summary?.latest, '+07:00') ||
+      sensors.find((s) => s.updatedAt)?.updatedAt ||
+      new Date().toISOString();
 
     return {
       sensors,
@@ -152,7 +288,13 @@ export async function fetchNormalizedBkkRoadFloods(timeoutMs: number = 8000): Pr
       source: 'POPNIX Flood & BMA DDS',
     };
   } catch (err: any) {
-    console.warn(`[bkk-road-flood] Live fetch failed (${err?.message}), using static fallback profiles`);
+    console.warn(`[bkk-road-flood] POPNIX fetch failed (${err?.message}), trying direct BMA DDS fallback`);
+    const directFallback = await fetchDirectBmaRoadFloodFallback(Math.min(timeoutMs, 5000));
+    if (directFallback) {
+      return directFallback;
+    }
+
+    console.warn('[bkk-road-flood] Direct BMA DDS fallback failed, using static fallback profiles');
     const fallbackSensors = getStaticFallbackBkkSensors();
     return {
       sensors: fallbackSensors,

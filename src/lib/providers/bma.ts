@@ -487,8 +487,15 @@ export async function fetchBmaRoadFloods(timeoutMs: number = 8000): Promise<Data
           const popRoads = Array.isArray(popJson?.roads) ? popJson.roads : [];
           popRoads.forEach((r: any) => {
             if (r.code) {
-              const depth = r.depth !== null && r.depth !== undefined && !isNaN(Number(r.depth)) ? Number(r.depth) : 0;
-              const formattedTs = r.measured_at ? r.measured_at.replace(' ', 'T') : fetchedAt;
+              const hasDepth = r.depth !== null && r.depth !== undefined && r.depth !== '' && !isNaN(Number(r.depth));
+              const depth = hasDepth ? Number(r.depth) : null;
+              const rawTs = typeof r.measured_at === 'string' ? r.measured_at.trim() : '';
+              const formattedTs = rawTs
+                ? (/[Z+-]\d{2}:?\d{2}$|Z$/i.test(rawTs)
+                    ? rawTs.replace(' ', 'T')
+                    : `${rawTs.replace(' ', 'T')}+07:00`)
+                : fetchedAt;
+              const isOff = r.level === 'off' || Boolean(r.msg_fail && String(r.msg_fail).trim() !== '');
               const transformed = {
                 id: r.code,
                 flood_now: depth,
@@ -498,7 +505,7 @@ export async function fetchBmaRoadFloods(timeoutMs: number = 8000): Promise<Data
                   code: r.code,
                   name: r.name,
                   district: r.district,
-                  device_status: r.level === 'off' ? 'malfunction' : 'normal',
+                  device_status: isOff ? 'malfunction' : 'normal',
                 },
               };
               recordMap.set(String(r.code), transformed);
