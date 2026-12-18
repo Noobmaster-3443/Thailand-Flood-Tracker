@@ -6,6 +6,8 @@
 
 const PCD_WQI_PACKAGE_URL =
   'https://pcd.gdcatalog.go.th/api/3/action/package_show?id=c6497144-662f-4195-8da2-a7fef7012131';
+const PCD_WQI_DIRECT_CSV_URL =
+  'https://pcd.gdcatalog.go.th/dataset/c6497144-662f-4195-8da2-a7fef7012131/resource/1234a906-0ff1-4ee0-a2b7-03b0878f7b5b/download/wqi_2568.csv';
 const PCD_DATASET_PAGE_URL =
   'https://pcd.gdcatalog.go.th/dataset/c6497144-662f-4195-8da2-a7fef7012131';
 
@@ -141,44 +143,67 @@ export async function fetchPcdWaterQuality(options?: {
   const fetchedAt = new Date().toISOString();
 
   try {
-    const pkgRes = await fetch(PCD_WQI_PACKAGE_URL, {
-      signal: AbortSignal.timeout(7000),
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
+    // Fast path: fetch the known latest PCD WQI CSV directly (1 hop instead of 2 sequential hops)
+    let csvUrl = PCD_WQI_DIRECT_CSV_URL;
+    let resourceName = 'ข้อมูลลำดับคุณภาพน้ำตามดัชนีคุณภาพน้ำแหล่งน้ำผิวดินรายแหล่งน้ำ ปี 2568';
+    let lastModified: string | null = '2026-12-15T09:39:44.152605';
+    let datasetTitle = 'ข้อมูลคุณภาพน้ำตามดัชนีคุณภาพน้ำแหล่งน้ำผิวดินรายแหล่งน้ำ';
+
+    let csvText = '';
+    const directRes = await fetch(csvUrl, {
+      signal: AbortSignal.timeout(9000),
+      headers: { 'User-Agent': 'ThailandFloodTracker/2.0' },
+      next: { revalidate: 3600 },
     });
 
-    if (!pkgRes.ok) {
-      throw new Error(`PCD CKAN HTTP ${pkgRes.status}`);
-    }
-
-    const pkgJson = await pkgRes.json();
-    const pkg = pkgJson?.result;
-    const resources: any[] = Array.isArray(pkg?.resources) ? pkg.resources : [];
-
-    // Prefer CSV resources, sorted by last_modified descending (latest year first)
-    const csvResources = resources
-      .filter((r) => String(r?.format || '').toUpperCase() === 'CSV' && r?.url)
-      .sort((a, b) => {
-        const ta = new Date(a.last_modified || a.created || 0).getTime();
-        const tb = new Date(b.last_modified || b.created || 0).getTime();
-        return tb - ta;
+    if (directRes.ok) {
+      csvText = await directRes.text();
+      const headerLm = directRes.headers.get('last-modified');
+      if (headerLm) {
+        const parsedLm = new Date(headerLm);
+        if (!isNaN(parsedLm.getTime())) lastModified = parsedLm.toISOString();
+      }
+    } else {
+      // Fallback: discover latest CSV via CKAN package_show
+      const pkgRes = await fetch(PCD_WQI_PACKAGE_URL, {
+        signal: AbortSignal.timeout(8500),
+        headers: { Accept: 'application/json', 'User-Agent': 'ThailandFloodTracker/2.0' },
+        next: { revalidate: 3600 },
       });
+      if (!pkgRes.ok) {
+        throw new Error(`PCD CKAN HTTP ${pkgRes.status}`);
+      }
+      const pkgJson = await pkgRes.json();
+      const pkg = pkgJson?.result;
+      datasetTitle = pkg?.title || datasetTitle;
+      const resources: any[] = Array.isArray(pkg?.resources) ? pkg.resources : [];
+      const csvResources = resources
+        .filter((r) => String(r?.format || '').toUpperCase() === 'CSV' && r?.url)
+        .sort((a, b) => {
+          const ta = new Date(a.last_modified || a.created || 0).getTime();
+          const tb = new Date(b.last_modified || b.created || 0).getTime();
+          return tb - ta;
+        });
 
-    const latestResource = csvResources[0];
-    if (!latestResource?.url) {
-      throw new Error('No CSV resource found in PCD WQI package');
+      const latestResource = csvResources[0];
+      if (!latestResource?.url) {
+        throw new Error('No CSV resource found in PCD WQI package');
+      }
+      csvUrl = latestResource.url;
+      resourceName = latestResource.name || resourceName;
+      lastModified = latestResource.last_modified || pkg?.metadata_modified || lastModified;
+
+      const csvRes = await fetch(csvUrl, {
+        signal: AbortSignal.timeout(8500),
+        headers: { 'User-Agent': 'ThailandFloodTracker/2.0' },
+        next: { revalidate: 3600 },
+      });
+      if (!csvRes.ok) {
+        throw new Error(`PCD CSV HTTP ${csvRes.status}`);
+      }
+      csvText = await csvRes.text();
     }
 
-    const csvRes = await fetch(latestResource.url, {
-      signal: AbortSignal.timeout(7000),
-      cache: 'no-store',
-    });
-
-    if (!csvRes.ok) {
-      throw new Error(`PCD CSV HTTP ${csvRes.status}`);
-    }
-
-    const csvText = await csvRes.text();
     const records = parseWqiCsv(csvText);
 
     if (records.length === 0) {
@@ -195,10 +220,10 @@ export async function fetchPcdWaterQuality(options?: {
     const result: PcdWqiResult = {
       ok: true,
       apiStatus: 'LIVE',
-      datasetTitle: pkg?.title || 'ข้อมูลคุณภาพน้ำตามดัชนีคุณภาพน้ำแหล่งน้ำผิวดินรายแหล่งน้ำ',
-      resourceName: latestResource.name || 'WQI ล่าสุด',
-      resourceUrl: latestResource.url,
-      lastModified: latestResource.last_modified || pkg?.metadata_modified || null,
+      datasetTitle,
+      resourceName,
+      resourceUrl: csvUrl,
+      lastModified,
       fetchedAt,
       latencyMs: Date.now() - startedAt,
       sourceUrl: PCD_DATASET_PAGE_URL,
@@ -220,6 +245,9 @@ export async function fetchPcdWaterQuality(options?: {
 
     return result;
   } catch (err) {
+    if (cachedResult) {
+      return cachedResult.value;
+    }
     return {
       ok: false,
       apiStatus: 'ERROR',

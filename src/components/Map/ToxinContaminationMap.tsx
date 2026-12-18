@@ -132,16 +132,16 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
             : fetch('/data/rivers-major-lite.json', { cache: 'force-cache' }),
         ]);
 
-        const parsedApi: PcdWqiResult = await apiRes.json();
-        if (!apiRes.ok || !parsedApi?.ok) {
-          throw new Error(parsedApi?.error || `HTTP ${apiRes.status} from /api/water-toxins`);
-        }
-
         if (provRes && provRes.ok) {
           setProvincesGeoJson(await provRes.json());
         }
         if (riverRes && riverRes.ok) {
           setRiversGeoJson(await riverRes.json());
+        }
+
+        const parsedApi: PcdWqiResult = await apiRes.json();
+        if (!apiRes.ok || !parsedApi?.ok) {
+          throw new Error(parsedApi?.error || `HTTP ${apiRes.status} from /api/water-toxins`);
         }
 
         setApiData(parsedApi);
