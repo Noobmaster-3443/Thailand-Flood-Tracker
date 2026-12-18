@@ -266,7 +266,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
     []
   );
 
-  // Initialize Leaflet map with CartoDB Positron clean basemap + Canvas renderer
+  // Initialize Leaflet map with free OpenStreetMap tiles (no API key watermark) + Canvas renderer
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
@@ -282,10 +282,10 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
 
     L.control.zoom({ position: 'topright' }).addTo(map);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO | OpenGISData-Thailand',
-      subdomains: 'abcd',
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors | OpenGISData-Thailand',
       maxZoom: 19,
+      opacity: 0.78,
     }).addTo(map);
 
     fitThailandView(map);
