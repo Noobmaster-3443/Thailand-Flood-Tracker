@@ -19,6 +19,7 @@ export interface WaterQualityRecord {
   id: string;
   sourceName: string;
   riverMatchName: string | null;
+  focusCoords: [number, number] | null;
   wqi: number;
   qualityLabelTh: string;
   rating: WqiRating;
@@ -76,6 +77,45 @@ const RIVER_MATCH_RULES: Array<{ pattern: RegExp; riverTh: string }> = [
   { pattern: /^สายบุรี/, riverTh: 'แม่น้ำสายบุรี' },
 ];
 
+const SOURCE_COORDS_BY_NAME: Record<string, [number, number]> = {
+  อูน: [17.45, 103.95],
+  หนองหาร: [17.18, 104.19],
+  พุมดวง: [9.03, 98.98],
+  ลำชี: [15.8, 102.2],
+  ปากพนัง: [8.35, 100.19],
+  แม่จาง: [18.22, 99.68],
+  จันทบุรี: [12.61, 102.1],
+  พอง: [16.65, 102.75],
+  เสียว: [15.65, 103.85],
+  กว๊านพะเยา: [19.16, 99.88],
+  เวฬุ: [12.4, 102.38],
+  ลำปาว: [16.52, 103.48],
+  หลังสวนตอนบน: [9.92, 98.95],
+  หลังสวนตอนล่าง: [9.95, 99.12],
+  ชุมพร: [10.49, 99.18],
+  ตราด: [12.24, 102.52],
+  พังราดตอนบน: [12.82, 101.82],
+  พังราดตอนล่าง: [12.71, 101.79],
+  ทะเลน้อย: [7.78, 100.14],
+  ทะเลหลวง: [7.55, 100.18],
+  ทะเลสาบสงขลา: [7.28, 100.42],
+  กุยบุรี: [12.06, 99.85],
+  บึงบอระเพ็ด: [15.7, 100.25],
+  ประแสร์: [12.74, 101.7],
+  น้อย: [14.55, 100.38],
+  ลำตะคองตอนบน: [14.81, 101.55],
+  ลำตะคองตอนล่าง: [14.97, 102.08],
+  ลี้: [17.95, 98.92],
+  ระยองตอนบน: [12.78, 101.24],
+  ระยองตอนล่าง: [12.67, 101.27],
+  กวง: [18.58, 99.01],
+  ลพบุรี: [14.8, 100.61],
+};
+
+export function getSourceFocusCoords(sourceName: string): [number, number] | null {
+  return SOURCE_COORDS_BY_NAME[sourceName.trim()] || null;
+}
+
 export function matchRiverGeoName(sourceName: string): string | null {
   const clean = sourceName.trim();
   for (const rule of RIVER_MATCH_RULES) {
@@ -120,6 +160,7 @@ function parseWqiCsv(csvText: string): WaterQualityRecord[] {
       id: `pcd-wqi-${i}-${sourceName}`,
       sourceName,
       riverMatchName: matchRiverGeoName(sourceName),
+      focusCoords: getSourceFocusCoords(sourceName),
       wqi,
       qualityLabelTh: labelTh,
       rating,
@@ -259,6 +300,7 @@ export async function fetchPcdWaterQuality(options?: {
           id: `pcd-wqi-snap-${i}-${r.sourceName}`,
           sourceName: r.sourceName,
           riverMatchName: matchRiverGeoName(r.sourceName),
+          focusCoords: getSourceFocusCoords(r.sourceName),
           wqi: r.wqi,
           qualityLabelTh: labelTh,
           rating,

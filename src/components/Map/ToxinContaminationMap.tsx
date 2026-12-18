@@ -85,6 +85,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
   const mapRef = useRef<L.Map | null>(null);
   const provinceLayerRef = useRef<L.GeoJSON | null>(null);
   const riverLayerRef = useRef<L.GeoJSON | null>(null);
+  const pointLayerRef = useRef<L.LayerGroup | null>(null);
   const boundsByRiverRef = useRef<Map<string, L.LatLngBounds>>(new Map());
 
   const [provincesGeoJson, setProvincesGeoJson] =
@@ -208,17 +209,33 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
   const handleSelectRecord = useCallback((rec: WaterQualityRecord) => {
     setSelectedRecord(rec);
     const map = mapRef.current;
-    if (map && rec.riverMatchName) {
+    if (!map) return;
+
+    const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 640;
+    const paddingTopLeft: [number, number] = isDesktop ? [400, 80] : [30, 80];
+    const paddingBottomRight: [number, number] = isDesktop ? [30, 30] : [30, 260];
+
+    if (rec.riverMatchName) {
       const bounds = boundsByRiverRef.current.get(rec.riverMatchName);
       if (bounds && bounds.isValid()) {
-        const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 640;
         map.flyToBounds(bounds, {
           maxZoom: 8,
-          paddingTopLeft: isDesktop ? [400, 80] : [30, 80],
-          paddingBottomRight: isDesktop ? [30, 30] : [30, 260],
+          paddingTopLeft,
+          paddingBottomRight,
           duration: 0.45,
         });
+        return;
       }
+    }
+
+    if (rec.focusCoords) {
+      const ptBounds = L.latLngBounds(rec.focusCoords, rec.focusCoords);
+      map.flyToBounds(ptBounds, {
+        maxZoom: 9,
+        paddingTopLeft,
+        paddingBottomRight,
+        duration: 0.45,
+      });
     }
   }, []);
 
@@ -397,6 +414,60 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
     riverLayerRef.current.setStyle((feature) => getRiverStyle(feature));
     riverLayerRef.current.bringToFront();
   }, [getRiverStyle]);
+
+  // Render clickable markers for tributaries/lakes that don't have polylines in rivers-major-lite.json
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (pointLayerRef.current) {
+      pointLayerRef.current.remove();
+      pointLayerRef.current = null;
+    }
+
+    const group = L.layerGroup();
+    const query = searchQuery.trim().toLowerCase();
+
+    for (const rec of apiData?.records || []) {
+      if (!rec.focusCoords) continue;
+      const meta = RATING_META[rec.rating];
+      const isSelected = selectedRecord?.id === rec.id;
+      const matchesFilter =
+        selectedRatingFilter === 'all' || rec.rating === selectedRatingFilter;
+      const matchesSearch =
+        !query ||
+        rec.sourceName.toLowerCase().includes(query) ||
+        rec.qualityLabelTh.toLowerCase().includes(query);
+      const isHighlighted = matchesFilter && matchesSearch;
+
+      const marker = L.circleMarker(rec.focusCoords, {
+        radius: isSelected ? 10 : isHighlighted ? 6.5 : 4,
+        fillColor: meta.color,
+        color: isSelected ? '#0f172a' : '#ffffff',
+        weight: isSelected ? 3 : 1.5,
+        fillOpacity: isHighlighted ? 0.92 : 0.25,
+        opacity: isHighlighted ? 1 : 0.35,
+      });
+
+      marker.bindTooltip(
+        `<div class="font-sans text-xs">
+          <div class="font-bold text-slate-900">${rec.sourceName}</div>
+          <div class="text-[11px] font-extrabold" style="color:${meta.color}">WQI ${rec.wqi} (${rec.qualityLabelTh})</div>
+        </div>`,
+        { direction: 'top', offset: [0, -6], opacity: 0.96 }
+      );
+
+      marker.on('click', () => handleSelectRecord(rec));
+      marker.addTo(group);
+    }
+
+    group.addTo(map);
+    pointLayerRef.current = group;
+
+    return () => {
+      group.remove();
+    };
+  }, [apiData, selectedRecord, selectedRatingFilter, searchQuery, handleSelectRecord]);
 
   const handleResetView = () => {
     setSelectedRecord(null);
