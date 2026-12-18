@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import {
   FLAGGED_PROVINCE_TOXINS,
   TOXIN_DATASET_META,
@@ -87,9 +87,23 @@ async function checkThailandOpenDataApi(): Promise<ExternalOpenDataCheck> {
   }
 }
 
-export async function GET() {
+let cachedExternalCheck: { value: ExternalOpenDataCheck; expiresAt: number } | null = null;
+const EXTERNAL_CHECK_TTL_MS = 10 * 60 * 1000;
+
+export async function GET(req: NextRequest) {
   const startedAt = Date.now();
-  const externalCheck = await checkThailandOpenDataApi();
+  const forceRefresh = new URL(req.url).searchParams.get('refresh') === '1';
+
+  let externalCheck: ExternalOpenDataCheck;
+  if (!forceRefresh && cachedExternalCheck && Date.now() < cachedExternalCheck.expiresAt) {
+    externalCheck = cachedExternalCheck.value;
+  } else {
+    externalCheck = await checkThailandOpenDataApi();
+    cachedExternalCheck = {
+      value: externalCheck,
+      expiresAt: Date.now() + EXTERNAL_CHECK_TTL_MS,
+    };
+  }
 
   const flaggedList = Object.values(FLAGGED_PROVINCE_TOXINS);
   const totalLatencyMs = Date.now() - startedAt;
@@ -114,7 +128,7 @@ export async function GET() {
     {
       status: 200,
       headers: {
-        'Cache-Control': 'no-store',
+        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
       },
     }
   );
