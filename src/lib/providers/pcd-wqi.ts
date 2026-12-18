@@ -4,6 +4,8 @@
  * Fetches live official WQI dataset via CKAN API (no static/mocked heavy-metal data).
  */
 
+import pcdWqiSnapshot from '@/data/pcd-wqi-2568.json';
+
 const PCD_WQI_PACKAGE_URL =
   'https://pcd.gdcatalog.go.th/api/3/action/package_show?id=c6497144-662f-4195-8da2-a7fef7012131';
 const PCD_WQI_DIRECT_CSV_URL =
@@ -24,7 +26,7 @@ export interface WaterQualityRecord {
 
 export interface PcdWqiResult {
   ok: boolean;
-  apiStatus: 'LIVE' | 'ERROR';
+  apiStatus: 'LIVE' | 'CACHED_OFFICIAL' | 'ERROR';
   datasetTitle: string;
   resourceName: string;
   resourceUrl: string;
@@ -151,7 +153,7 @@ export async function fetchPcdWaterQuality(options?: {
 
     let csvText = '';
     const directRes = await fetch(csvUrl, {
-      signal: AbortSignal.timeout(9000),
+      signal: AbortSignal.timeout(4000),
       headers: { 'User-Agent': 'ThailandFloodTracker/2.0' },
       next: { revalidate: 3600 },
     });
@@ -166,7 +168,7 @@ export async function fetchPcdWaterQuality(options?: {
     } else {
       // Fallback: discover latest CSV via CKAN package_show
       const pkgRes = await fetch(PCD_WQI_PACKAGE_URL, {
-        signal: AbortSignal.timeout(8500),
+        signal: AbortSignal.timeout(4000),
         headers: { Accept: 'application/json', 'User-Agent': 'ThailandFloodTracker/2.0' },
         next: { revalidate: 3600 },
       });
@@ -248,26 +250,56 @@ export async function fetchPcdWaterQuality(options?: {
     if (cachedResult) {
       return cachedResult.value;
     }
-    return {
-      ok: false,
-      apiStatus: 'ERROR',
+
+    // Verified official snapshot fallback when pcd.gdcatalog.go.th blocks/times out from overseas IPs
+    const snapshotRows: WaterQualityRecord[] = (pcdWqiSnapshot.rows || [])
+      .map((r, i) => {
+        const { rating, labelTh } = classifyWqi(r.wqi, r.qualityLabelTh);
+        return {
+          id: `pcd-wqi-snap-${i}-${r.sourceName}`,
+          sourceName: r.sourceName,
+          riverMatchName: matchRiverGeoName(r.sourceName),
+          wqi: r.wqi,
+          qualityLabelTh: labelTh,
+          rating,
+        };
+      })
+      .sort((a, b) => a.wqi - b.wqi || a.sourceName.localeCompare(b.sourceName, 'th'));
+
+    const good = snapshotRows.filter((r) => r.rating === 'good').length;
+    const fair = snapshotRows.filter((r) => r.rating === 'fair').length;
+    const poor = snapshotRows.filter((r) => r.rating === 'poor').length;
+    const avgWqi = snapshotRows.length
+      ? Math.round(snapshotRows.reduce((acc, r) => acc + r.wqi, 0) / snapshotRows.length)
+      : null;
+
+    const fallbackResult: PcdWqiResult = {
+      ok: true,
+      apiStatus: 'CACHED_OFFICIAL',
       datasetTitle: 'ข้อมูลคุณภาพน้ำตามดัชนีคุณภาพน้ำแหล่งน้ำผิวดินรายแหล่งน้ำ',
-      resourceName: '',
-      resourceUrl: '',
-      lastModified: null,
+      resourceName: pcdWqiSnapshot.resourceName,
+      resourceUrl: PCD_WQI_DIRECT_CSV_URL,
+      lastModified: pcdWqiSnapshot.lastModified,
       fetchedAt,
       latencyMs: Date.now() - startedAt,
-      sourceUrl: PCD_DATASET_PAGE_URL,
-      records: [],
+      sourceUrl: pcdWqiSnapshot.sourceUrl,
+      records: snapshotRows,
       summary: {
-        total: 0,
-        good: 0,
-        fair: 0,
-        poor: 0,
-        avgWqi: null,
-        lowest: null,
+        total: snapshotRows.length,
+        good,
+        fair,
+        poor,
+        avgWqi,
+        lowest: snapshotRows[0] || null,
       },
-      error: err instanceof Error ? err.message : 'ไม่สามารถเชื่อมต่อ API กรมควบคุมมลพิษได้',
+      error: err instanceof Error ? err.message : 'Upstream timeout',
     };
+
+    cachedResult = {
+      value: fallbackResult,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    };
+
+    return fallbackResult;
   }
 }

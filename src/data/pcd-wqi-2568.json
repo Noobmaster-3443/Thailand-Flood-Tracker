@@ -1,0 +1,333 @@
+{
+  "source": "กรมควบคุมมลพิษ (PCD)",
+  "resourceName": "ข้อมูลลำดับคุณภาพน้ำตามดัชนีคุณภาพน้ำแหล่งน้ำผิวดินรายแหล่งน้ำ ปี 2568",
+  "lastModified": "2026-12-15T09:39:44.152605",
+  "sourceUrl": "https://pcd.gdcatalog.go.th/dataset/c6497144-662f-4195-8da2-a7fef7012131",
+  "rows": [
+    {
+      "sourceName": "อูน",
+      "wqi": 82,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "หนองหาร",
+      "wqi": 80,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "เพชรบุรีตอนบน",
+      "wqi": 80,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "ตาปีตอนบน",
+      "wqi": 79,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "พุมดวง",
+      "wqi": 78,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "ลำชี",
+      "wqi": 76,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "เลย",
+      "wqi": 76,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "สงคราม",
+      "wqi": 76,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "ปากพนัง",
+      "wqi": 75,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "ตรัง",
+      "wqi": 74,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "แม่จาง",
+      "wqi": 74,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "แควน้อย",
+      "wqi": 73,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "จันทบุรี",
+      "wqi": 73,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "ตาปีตอนล่าง",
+      "wqi": 73,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "ชี",
+      "wqi": 73,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "ปัตตานีตอนบน",
+      "wqi": 73,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "สายบุรี",
+      "wqi": 73,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "มูล",
+      "wqi": 73,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "พอง",
+      "wqi": 72,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "วัง",
+      "wqi": 72,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "เสียว",
+      "wqi": 72,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "กว๊านพะเยา",
+      "wqi": 72,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "เวฬุ",
+      "wqi": 72,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "ลำปาว",
+      "wqi": 72,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "หลังสวนตอนบน",
+      "wqi": 71,
+      "qualityLabelTh": "ดี"
+    },
+    {
+      "sourceName": "ชุมพร",
+      "wqi": 70,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "สะแกกรัง",
+      "wqi": 69,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "แควใหญ่",
+      "wqi": 68,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "น่าน",
+      "wqi": 68,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ปัตตานีตอนล่าง",
+      "wqi": 68,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "นครนายก",
+      "wqi": 68,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ตราด",
+      "wqi": 68,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "พังราดตอนล่าง",
+      "wqi": 68,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ทะเลน้อย",
+      "wqi": 68,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ปราจีนบุรี",
+      "wqi": 68,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ยม",
+      "wqi": 68,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "หลังสวนตอนล่าง",
+      "wqi": 67,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ปิง",
+      "wqi": 67,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "แม่กลอง",
+      "wqi": 66,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ทะเลหลวง",
+      "wqi": 65,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "กุยบุรี",
+      "wqi": 65,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ทะเลสาบสงขลา",
+      "wqi": 65,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ป่าสัก",
+      "wqi": 65,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "เจ้าพระยาตอนบน",
+      "wqi": 65,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "เพชรบุรีตอนล่าง",
+      "wqi": 64,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ปราณบุรี",
+      "wqi": 64,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "บึงบอระเพ็ด",
+      "wqi": 64,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ประแสร์",
+      "wqi": 64,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "เจ้าพระยาตอนกลาง",
+      "wqi": 63,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ท่าจีนตอนบน",
+      "wqi": 63,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "น้อย",
+      "wqi": 63,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "พังราดตอนบน",
+      "wqi": 63,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ลำตะคองตอนบน",
+      "wqi": 62,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ลี้",
+      "wqi": 61,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ระยองตอนบน",
+      "wqi": 61,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "อิง",
+      "wqi": 61,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "กวง",
+      "wqi": 61,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "ลพบุรี",
+      "wqi": 61,
+      "qualityLabelTh": "พอใช้"
+    },
+    {
+      "sourceName": "บางปะกง",
+      "wqi": 60,
+      "qualityLabelTh": "เสื่อมโทรม"
+    },
+    {
+      "sourceName": "ท่าจีนตอนกลาง",
+      "wqi": 58,
+      "qualityLabelTh": "เสื่อมโทรม"
+    },
+    {
+      "sourceName": "ระยองตอนล่าง",
+      "wqi": 57,
+      "qualityLabelTh": "เสื่อมโทรม"
+    },
+    {
+      "sourceName": "กก",
+      "wqi": 56,
+      "qualityLabelTh": "เสื่อมโทรม"
+    },
+    {
+      "sourceName": "ท่าจีนตอนล่าง",
+      "wqi": 53,
+      "qualityLabelTh": "เสื่อมโทรม"
+    },
+    {
+      "sourceName": "เจ้าพระยาตอนล่าง",
+      "wqi": 45,
+      "qualityLabelTh": "เสื่อมโทรม"
+    },
+    {
+      "sourceName": "ลำตะคองตอนล่าง",
+      "wqi": 40,
+      "qualityLabelTh": "เสื่อมโทรม"
+    }
+  ]
+}

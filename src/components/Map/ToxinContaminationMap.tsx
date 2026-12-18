@@ -114,49 +114,56 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
     });
   }, []);
 
-  const fetchWaterQualityData = useCallback(
-    async (forceRefresh = false) => {
-      const startedAt = performance.now();
-      setApiFetchState('loading');
-      setApiError(null);
-
+  // Load lightweight GeoJSON layers immediately & independently of API latency
+  useEffect(() => {
+    let active = true;
+    (async () => {
       try {
-        const apiUrl = forceRefresh ? '/api/water-toxins?refresh=1' : '/api/water-toxins';
-        const [apiRes, provRes, riverRes] = await Promise.all([
-          fetch(apiUrl, forceRefresh ? { cache: 'no-store' } : undefined),
-          provincesGeoJson
-            ? Promise.resolve(null)
-            : fetch('/data/thailand-provinces-lite.geojson', { cache: 'force-cache' }),
-          riversGeoJson
-            ? Promise.resolve(null)
-            : fetch('/data/rivers-major-lite.json', { cache: 'force-cache' }),
+        const [provRes, riverRes] = await Promise.all([
+          fetch('/data/thailand-provinces-lite.geojson', { cache: 'force-cache' }),
+          fetch('/data/rivers-major-lite.json', { cache: 'force-cache' }),
         ]);
-
-        if (provRes && provRes.ok) {
+        if (!active) return;
+        if (provRes.ok) {
           setProvincesGeoJson(await provRes.json());
         }
-        if (riverRes && riverRes.ok) {
+        if (riverRes.ok) {
           setRiversGeoJson(await riverRes.json());
         }
-
-        const parsedApi: PcdWqiResult = await apiRes.json();
-        if (!apiRes.ok || !parsedApi?.ok) {
-          throw new Error(parsedApi?.error || `HTTP ${apiRes.status} from /api/water-toxins`);
-        }
-
-        setApiData(parsedApi);
-        setClientLatencyMs(Math.round(performance.now() - startedAt));
-        setApiFetchState('success');
-      } catch (err) {
-        setClientLatencyMs(Math.round(performance.now() - startedAt));
-        setApiFetchState('error');
-        setApiError(
-          err instanceof Error ? err.message : 'ไม่สามารถเชื่อมต่อ API กรมควบคุมมลพิษได้'
-        );
+      } catch {
+        // Ignore GeoJSON load error gracefully
       }
-    },
-    [provincesGeoJson, riversGeoJson]
-  );
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const fetchWaterQualityData = useCallback(async (forceRefresh = false) => {
+    const startedAt = performance.now();
+    setApiFetchState('loading');
+    setApiError(null);
+
+    try {
+      const apiUrl = forceRefresh ? '/api/water-toxins?refresh=1' : '/api/water-toxins';
+      const apiRes = await fetch(apiUrl, forceRefresh ? { cache: 'no-store' } : undefined);
+
+      const parsedApi: PcdWqiResult = await apiRes.json();
+      if (!apiRes.ok || !parsedApi?.ok) {
+        throw new Error(parsedApi?.error || `HTTP ${apiRes.status} from /api/water-toxins`);
+      }
+
+      setApiData(parsedApi);
+      setClientLatencyMs(Math.round(performance.now() - startedAt));
+      setApiFetchState('success');
+    } catch (err) {
+      setClientLatencyMs(Math.round(performance.now() - startedAt));
+      setApiFetchState('error');
+      setApiError(
+        err instanceof Error ? err.message : 'ไม่สามารถเชื่อมต่อ API กรมควบคุมมลพิษได้'
+      );
+    }
+  }, []);
 
   useEffect(() => {
     fetchWaterQualityData(false);
@@ -418,6 +425,13 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
       };
     }
     if (apiFetchState === 'success') {
+      if (apiData?.apiStatus === 'CACHED_OFFICIAL') {
+        return {
+          dot: 'bg-sky-500',
+          bg: 'bg-sky-50 text-sky-700 border-sky-200',
+          label: 'ข้อมูล คพ. 2568',
+        };
+      }
       return {
         dot: 'bg-emerald-500',
         bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
