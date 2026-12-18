@@ -7,79 +7,75 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
-  Biohazard,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
   Compass,
   Droplets,
+  ExternalLink,
   Info,
-  MapPin,
-  Phone,
   RefreshCw,
   Search,
-  ShieldCheck,
-  Stethoscope,
+  Waves,
   X,
 } from 'lucide-react';
-import {
-  FLAGGED_PROVINCE_TOXINS,
-  TOXIN_DATASET_META,
-  TOXIN_HEALTH_GUIDANCE,
-  TOXIN_HOTLINES,
-  TOXIN_STATUS_META,
-  TOXIN_STATUS_ORDER,
-  TOXIN_TYPES,
-  getProvinceToxinRecord,
-} from '@/data/water-toxins';
-import {
-  ProvinceToxinRecord,
-  ToxinContaminationStatus,
-  ToxinTypeId,
-} from '@/types/toxin';
+import type { PcdWqiResult, WaterQualityRecord, WqiRating } from '@/lib/providers/pcd-wqi';
 
 interface ToxinContaminationMapProps {
   onClose: () => void;
 }
 
-interface ExternalCheckInfo {
-  provider: string;
-  endpoint: string;
-  ok: boolean;
-  httpStatus: number | null;
-  latencyMs: number;
-  datasetsFound: number | null;
-  sampleTitles: string[];
-  checkedAt: string;
-  error?: string;
-}
-
-interface WaterToxinsApiResponse {
-  ok: boolean;
-  apiStatus: 'LIVE' | 'DEGRADED';
-  fetchedAt: string;
-  latencyMs: number;
-  flaggedProvinces: Record<string, ProvinceToxinRecord>;
-  flaggedCount: number;
-  totalProvinces: number;
-  externalCheck: ExternalCheckInfo;
-}
-
-type ClientFetchState = 'loading' | 'success' | 'degraded' | 'error';
+type ClientFetchState = 'loading' | 'success' | 'error';
 
 const THAILAND_BOUNDS: L.LatLngBoundsExpression = [
   [5.6, 97.3],
   [20.5, 105.7],
 ];
 
-const STATUS_PRIORITY: Record<ToxinContaminationStatus, number> = {
-  detected: 0,
-  downstream_watch: 1,
-  ongoing_risk: 2,
-  legacy_scar: 3,
-  warehouse_waste: 4,
-  no_data: 5,
+const RATING_META: Record<
+  WqiRating,
+  {
+    labelTh: string;
+    rangeTh: string;
+    color: string;
+    badgeBg: string;
+    badgeText: string;
+    cardBg: string;
+    cardBorder: string;
+    activeBg: string;
+  }
+> = {
+  poor: {
+    labelTh: 'เสื่อมโทรม',
+    rangeTh: 'WQI 0–60',
+    color: '#dc2626',
+    badgeBg: 'bg-red-100',
+    badgeText: 'text-red-700',
+    cardBg: 'bg-red-50/90 hover:bg-red-100/80',
+    cardBorder: 'border-red-200',
+    activeBg: 'bg-red-600 text-white border-red-600',
+  },
+  fair: {
+    labelTh: 'พอใช้',
+    rangeTh: 'WQI 61–70',
+    color: '#d97706',
+    badgeBg: 'bg-amber-100',
+    badgeText: 'text-amber-800',
+    cardBg: 'bg-amber-50/90 hover:bg-amber-100/80',
+    cardBorder: 'border-amber-200',
+    activeBg: 'bg-amber-600 text-white border-amber-600',
+  },
+  good: {
+    labelTh: 'ดี',
+    rangeTh: 'WQI 71–100',
+    color: '#059669',
+    badgeBg: 'bg-emerald-100',
+    badgeText: 'text-emerald-800',
+    cardBg: 'bg-emerald-50/90 hover:bg-emerald-100/80',
+    cardBorder: 'border-emerald-200',
+    activeBg: 'bg-emerald-600 text-white border-emerald-600',
+  },
 };
 
 export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
@@ -89,42 +85,36 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
   const mapRef = useRef<L.Map | null>(null);
   const provinceLayerRef = useRef<L.GeoJSON | null>(null);
   const riverLayerRef = useRef<L.GeoJSON | null>(null);
-  const boundsByProvinceRef = useRef<Map<string, L.LatLngBounds>>(new Map());
+  const boundsByRiverRef = useRef<Map<string, L.LatLngBounds>>(new Map());
 
   const [provincesGeoJson, setProvincesGeoJson] =
     useState<GeoJSON.FeatureCollection | null>(null);
   const [riversGeoJson, setRiversGeoJson] =
     useState<GeoJSON.FeatureCollection | null>(null);
-  const [apiData, setApiData] = useState<WaterToxinsApiResponse | null>(null);
+  const [apiData, setApiData] = useState<PcdWqiResult | null>(null);
   const [apiFetchState, setApiFetchState] = useState<ClientFetchState>('loading');
   const [apiError, setApiError] = useState<string | null>(null);
   const [clientLatencyMs, setClientLatencyMs] = useState<number | null>(null);
 
-  const [selectedToxinType, setSelectedToxinType] = useState<ToxinTypeId>('all');
-  const [selectedStatusFilter, setSelectedStatusFilter] =
-    useState<ToxinContaminationStatus | 'all'>('all');
-  const [showRivers, setShowRivers] = useState(true);
+  const [selectedRatingFilter, setSelectedRatingFilter] = useState<WqiRating | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-
-  const [selectedProvince, setSelectedProvince] =
-    useState<ProvinceToxinRecord | null>(null);
-  const [isHealthModalOpen, setIsHealthModalOpen] = useState(false);
+  const [selectedRecord, setSelectedRecord] = useState<WaterQualityRecord | null>(null);
+  const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
   const [isApiModalOpen, setIsApiModalOpen] = useState(false);
-  const [isLegendExpanded, setIsLegendExpanded] = useState(false);
   const [isMobileSheetExpanded, setIsMobileSheetExpanded] = useState(false);
 
   const fitThailandView = useCallback((map: L.Map | null) => {
     if (!map) return;
     const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 640;
     map.fitBounds(THAILAND_BOUNDS, {
-      paddingTopLeft: isDesktop ? [390, 74] : [16, 74],
+      paddingTopLeft: isDesktop ? [400, 74] : [16, 74],
       paddingBottomRight: isDesktop ? [24, 24] : [16, 84],
       maxZoom: 7,
       animate: true,
     });
   }, []);
 
-  const fetchAllToxinData = useCallback(
+  const fetchWaterQualityData = useCallback(
     async (forceRefresh = false) => {
       const startedAt = performance.now();
       setApiFetchState('loading');
@@ -142,17 +132,12 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
             : fetch('/data/rivers-major-lite.json', { cache: 'force-cache' }),
         ]);
 
-        if (!apiRes.ok) {
-          throw new Error(`HTTP ${apiRes.status} from /api/water-toxins`);
+        const parsedApi: PcdWqiResult = await apiRes.json();
+        if (!apiRes.ok || !parsedApi?.ok) {
+          throw new Error(parsedApi?.error || `HTTP ${apiRes.status} from /api/water-toxins`);
         }
 
-        const parsedApi: WaterToxinsApiResponse = await apiRes.json();
-        if (!parsedApi?.ok) {
-          throw new Error('API returned ok=false');
-        }
-
-        if (provRes) {
-          if (!provRes.ok) throw new Error(`HTTP ${provRes.status} loading provinces`);
+        if (provRes && provRes.ok) {
           setProvincesGeoJson(await provRes.json());
         }
         if (riverRes && riverRes.ok) {
@@ -161,99 +146,64 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
 
         setApiData(parsedApi);
         setClientLatencyMs(Math.round(performance.now() - startedAt));
-        setApiFetchState(parsedApi.apiStatus === 'LIVE' ? 'success' : 'degraded');
+        setApiFetchState('success');
       } catch (err) {
         setClientLatencyMs(Math.round(performance.now() - startedAt));
         setApiFetchState('error');
-        setApiError(err instanceof Error ? err.message : 'ไม่สามารถเชื่อมต่อ API ได้');
+        setApiError(
+          err instanceof Error ? err.message : 'ไม่สามารถเชื่อมต่อ API กรมควบคุมมลพิษได้'
+        );
       }
     },
     [provincesGeoJson, riversGeoJson]
   );
 
   useEffect(() => {
-    fetchAllToxinData(false);
+    fetchWaterQualityData(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const resolveRecord = useCallback(
-    (provinceNameTh: string): ProvinceToxinRecord => {
-      const normalized = provinceNameTh.trim();
-      if (apiData?.flaggedProvinces?.[normalized]) {
-        return apiData.flaggedProvinces[normalized];
-      }
-      return getProvinceToxinRecord(normalized);
-    },
-    [apiData]
-  );
-
-  // Compute live province counts per status
-  const statusCounts = useMemo(() => {
-    const counts: Record<ToxinContaminationStatus, number> = {
-      detected: 0,
-      downstream_watch: 0,
-      ongoing_risk: 0,
-      legacy_scar: 0,
-      warehouse_waste: 0,
-      no_data: 0,
-    };
-
-    if (!provincesGeoJson) {
-      return counts;
+  // Group WQI records by matched river name (`แม่น้ำ...`) for map coloring & tooltip
+  const recordsByRiver = useMemo(() => {
+    const map = new Map<string, WaterQualityRecord[]>();
+    for (const rec of apiData?.records || []) {
+      if (!rec.riverMatchName) continue;
+      const list = map.get(rec.riverMatchName) || [];
+      list.push(rec);
+      map.set(rec.riverMatchName, list);
     }
+    return map;
+  }, [apiData]);
 
-    for (const feature of provincesGeoJson.features) {
-      const proTh = (feature.properties?.pro_th as string) || '';
-      const record = resolveRecord(proTh);
-      const matchesToxin =
-        selectedToxinType === 'all' ||
-        record.status === 'no_data' ||
-        record.toxins.includes(selectedToxinType);
-
-      if (matchesToxin) {
-        counts[record.status] += 1;
-      } else {
-        counts.no_data += 1;
-      }
-    }
-
-    return counts;
-  }, [provincesGeoJson, selectedToxinType, resolveRecord]);
-
-  // Filtered & sorted list of flagged provinces for the side panel / sheet
-  const filteredProvinces = useMemo(() => {
-    const sourceMap = apiData?.flaggedProvinces || FLAGGED_PROVINCE_TOXINS;
+  // Filtered list for Side Panel / Mobile Sheet
+  const filteredRecords = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
+    return (apiData?.records || []).filter((rec) => {
+      if (selectedRatingFilter !== 'all' && rec.rating !== selectedRatingFilter) {
+        return false;
+      }
+      if (query) {
+        return (
+          rec.sourceName.toLowerCase().includes(query) ||
+          (rec.riverMatchName && rec.riverMatchName.toLowerCase().includes(query)) ||
+          rec.qualityLabelTh.toLowerCase().includes(query)
+        );
+      }
+      return true;
+    });
+  }, [apiData, selectedRatingFilter, searchQuery]);
 
-    return Object.values(sourceMap)
-      .filter((rec) => {
-        if (selectedToxinType !== 'all' && !rec.toxins.includes(selectedToxinType)) {
-          return false;
-        }
-        if (selectedStatusFilter !== 'all' && rec.status !== selectedStatusFilter) {
-          return false;
-        }
-        if (query) {
-          const inName = rec.provinceNameTh.toLowerCase().includes(query);
-          const inRivers = rec.rivers.some((r) => r.toLowerCase().includes(query));
-          const inSummary = rec.summary_th.toLowerCase().includes(query);
-          return inName || inRivers || inSummary;
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        const prioDiff = STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status];
-        if (prioDiff !== 0) return prioDiff;
-        return a.provinceNameTh.localeCompare(b.provinceNameTh, 'th');
-      });
-  }, [apiData, searchQuery, selectedToxinType, selectedStatusFilter]);
+  const relatedRiverRecords = useMemo(() => {
+    if (!selectedRecord?.riverMatchName) return [];
+    return recordsByRiver.get(selectedRecord.riverMatchName) || [];
+  }, [selectedRecord, recordsByRiver]);
 
-  const handleSelectProvince = useCallback(
-    (record: ProvinceToxinRecord) => {
-      setSelectedProvince(record);
-      const map = mapRef.current;
-      const bounds = boundsByProvinceRef.current.get(record.provinceNameTh.trim());
-      if (map && bounds && bounds.isValid()) {
+  const handleSelectRecord = useCallback((rec: WaterQualityRecord) => {
+    setSelectedRecord(rec);
+    const map = mapRef.current;
+    if (map && rec.riverMatchName) {
+      const bounds = boundsByRiverRef.current.get(rec.riverMatchName);
+      if (bounds && bounds.isValid()) {
         const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 640;
         map.flyToBounds(bounds, {
           maxZoom: 8,
@@ -262,11 +212,10 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
           duration: 0.45,
         });
       }
-    },
-    []
-  );
+    }
+  }, []);
 
-  // Initialize Leaflet map with free OpenStreetMap tiles (no API key watermark) + Canvas renderer
+  // Initialize Leaflet map with free OpenStreetMap tiles + Canvas renderer
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
@@ -283,7 +232,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
     L.control.zoom({ position: 'topright' }).addTo(map);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors | OpenGISData-Thailand',
+      attribution: '&copy; OpenStreetMap | กรมควบคุมมลพิษ (PCD)',
       maxZoom: 19,
       opacity: 0.78,
     }).addTo(map);
@@ -299,55 +248,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
     };
   }, [fitThailandView]);
 
-  const getProvinceStyle = useCallback(
-    (feature?: GeoJSON.Feature): L.PathOptions => {
-      const proTh = (feature?.properties?.pro_th as string) || '';
-      const proEn = ((feature?.properties?.pro_en as string) || '').toLowerCase();
-      const record = resolveRecord(proTh);
-
-      const matchesToxin =
-        selectedToxinType === 'all' ||
-        record.status === 'no_data' ||
-        record.toxins.includes(selectedToxinType);
-
-      const effectiveStatus: ToxinContaminationStatus = matchesToxin
-        ? record.status
-        : 'no_data';
-
-      const meta = TOXIN_STATUS_META[effectiveStatus];
-      const matchesStatusFilter =
-        selectedStatusFilter === 'all' || effectiveStatus === selectedStatusFilter;
-      const query = searchQuery.trim().toLowerCase();
-      const matchesSearch =
-        !query ||
-        proTh.toLowerCase().includes(query) ||
-        proEn.includes(query) ||
-        record.rivers.some((r) => r.toLowerCase().includes(query));
-
-      const isSelected = selectedProvince?.provinceNameTh === proTh;
-      const isHighlighted = matchesStatusFilter && matchesSearch;
-
-      return {
-        fillColor: meta.color,
-        fillOpacity: isHighlighted
-          ? effectiveStatus === 'no_data'
-            ? 0.25
-            : 0.78
-          : 0.08,
-        color: isSelected ? '#0f172a' : isHighlighted ? '#ffffff' : '#cbd5e1',
-        weight: isSelected ? 2.8 : 0.9,
-        dashArray:
-          effectiveStatus === 'downstream_watch'
-            ? '4 3'
-            : effectiveStatus === 'ongoing_risk'
-            ? '2 2'
-            : undefined,
-      };
-    },
-    [resolveRecord, selectedToxinType, selectedStatusFilter, searchQuery, selectedProvince]
-  );
-
-  // Build 77-province GeoJSON layer ONCE when geometry loads
+  // Render clean neutral province boundaries ONCE
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !provincesGeoJson) return;
@@ -357,157 +258,196 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
       provinceLayerRef.current = null;
     }
 
-    boundsByProvinceRef.current.clear();
-
     const layer = L.geoJSON(provincesGeoJson, {
-      style: (feature) => getProvinceStyle(feature),
-      onEachFeature: (feature, featureLayer) => {
-        const proTh = ((feature.properties?.pro_th as string) || '').trim();
-        if (featureLayer instanceof L.Polygon) {
-          const bounds = featureLayer.getBounds();
-          if (bounds.isValid() && proTh) {
-            boundsByProvinceRef.current.set(proTh, bounds);
-          }
-        }
-
-        featureLayer.on('click', () => {
-          const latestRecord = resolveRecord(proTh);
-          handleSelectProvince(latestRecord);
-        });
-
-        featureLayer.on('mouseover', () => {
-          const latestRecord = resolveRecord(proTh);
-          const meta = TOXIN_STATUS_META[latestRecord.status];
-          featureLayer
-            .bindTooltip(
-              `<div class="font-sans text-xs">
-                <div class="font-bold text-slate-900">จ.${proTh}</div>
-                <div class="text-[11px] font-semibold" style="color:${
-                  latestRecord.status === 'no_data' ? '#475569' : meta.color
-                }">${meta.label_th}</div>
-              </div>`,
-              { sticky: true, direction: 'top', opacity: 0.96 }
-            )
-            .openTooltip();
-        });
+      interactive: false,
+      style: {
+        fillColor: '#f8fafc',
+        fillOpacity: 0.45,
+        color: '#94a3b8',
+        weight: 0.8,
       },
     }).addTo(map);
 
     provinceLayerRef.current = layer;
-
     if (riverLayerRef.current) {
       riverLayerRef.current.bringToFront();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [provincesGeoJson]);
 
-  // Fast style-only update when filters, search, or selection change (zero layer rebuild)
-  useEffect(() => {
-    if (!provinceLayerRef.current) return;
-    provinceLayerRef.current.setStyle((feature) => getProvinceStyle(feature));
-    if (riverLayerRef.current) {
-      riverLayerRef.current.bringToFront();
-    }
-  }, [getProvinceStyle]);
+  const getRiverStyle = useCallback(
+    (feature?: GeoJSON.Feature): L.PathOptions => {
+      const riverTh = (feature?.properties?.th as string) || '';
+      const order = Number(feature?.properties?.o || 3);
+      const matches = recordsByRiver.get(riverTh) || [];
 
-  // Render major rivers layer
+      if (matches.length === 0) {
+        return {
+          color: '#94a3b8',
+          weight: order >= 5 ? 2 : 1.2,
+          opacity: 0.45,
+        };
+      }
+
+      // Use worst (lowest WQI) segment for color if river has multiple segments
+      const worst = matches[0];
+      const meta = RATING_META[worst.rating];
+      const isSelected = selectedRecord?.riverMatchName === riverTh;
+      const matchesFilter =
+        selectedRatingFilter === 'all' || matches.some((m) => m.rating === selectedRatingFilter);
+      const query = searchQuery.trim().toLowerCase();
+      const matchesSearch =
+        !query ||
+        riverTh.toLowerCase().includes(query) ||
+        matches.some((m) => m.sourceName.toLowerCase().includes(query));
+
+      const isHighlighted = matchesFilter && matchesSearch;
+
+      return {
+        color: meta.color,
+        weight: isSelected ? 5.5 : isHighlighted ? (order >= 5 ? 3.8 : 2.8) : 1.5,
+        opacity: isHighlighted ? 0.92 : 0.2,
+      };
+    },
+    [recordsByRiver, selectedRecord, selectedRatingFilter, searchQuery]
+  );
+
+  // Build river GeoJSON layer ONCE when geometry loads
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !riversGeoJson) return;
 
     if (riverLayerRef.current) {
       riverLayerRef.current.remove();
       riverLayerRef.current = null;
     }
 
-    if (!showRivers || !riversGeoJson) return;
+    boundsByRiverRef.current.clear();
 
     const riverLayer = L.geoJSON(riversGeoJson, {
-      style: (feature) => {
-        const order = Number(feature?.properties?.o || 3);
-        return {
-          color: '#0284c7',
-          weight: order >= 5 ? 2.6 : 1.5,
-          opacity: 0.85,
-        };
-      },
+      style: (feature) => getRiverStyle(feature),
       onEachFeature: (feature, featureLayer) => {
-        const th = feature.properties?.th as string;
-        const basin = feature.properties?.b as string;
-        if (th) {
-          featureLayer.bindTooltip(
-            `<div class="font-sans text-xs">
-              <div class="font-bold text-sky-900">${th}</div>
-              ${basin ? `<div class="text-[11px] text-slate-600">${basin}</div>` : ''}
-            </div>`,
-            { sticky: true, direction: 'top' }
-          );
+        const riverTh = (feature.properties?.th as string) || '';
+        if (riverTh && featureLayer instanceof L.Polyline) {
+          const b = featureLayer.getBounds();
+          if (b.isValid()) {
+            const existing = boundsByRiverRef.current.get(riverTh);
+            boundsByRiverRef.current.set(riverTh, existing ? existing.extend(b) : b);
+          }
         }
+
+        featureLayer.on('click', () => {
+          const matches = recordsByRiver.get(riverTh);
+          if (matches && matches.length > 0) {
+            handleSelectRecord(matches[0]);
+          }
+        });
+
+        featureLayer.on('mouseover', () => {
+          const matches = recordsByRiver.get(riverTh);
+          if (matches && matches.length > 0) {
+            const summaryHtml = matches
+              .slice(0, 3)
+              .map((m) => {
+                const meta = RATING_META[m.rating];
+                return `<div class="flex items-center justify-between gap-2 text-[11px]">
+                  <span>${m.sourceName}</span>
+                  <span class="font-extrabold" style="color:${meta.color}">WQI ${m.wqi} (${m.qualityLabelTh})</span>
+                </div>`;
+              })
+              .join('');
+            featureLayer
+              .bindTooltip(
+                `<div class="font-sans text-xs min-w-[170px]">
+                  <div class="font-bold text-slate-900 border-b border-slate-100 pb-0.5 mb-1">${riverTh}</div>
+                  ${summaryHtml}
+                </div>`,
+                { sticky: true, direction: 'top', opacity: 0.96 }
+              )
+              .openTooltip();
+          } else if (riverTh) {
+            featureLayer
+              .bindTooltip(
+                `<div class="font-sans text-xs">
+                  <div class="font-bold text-slate-800">${riverTh}</div>
+                  <div class="text-[11px] text-slate-500">ไม่มีคะแนน WQI ในชุดข้อมูลล่าสุด</div>
+                </div>`,
+                { sticky: true, direction: 'top', opacity: 0.92 }
+              )
+              .openTooltip();
+          }
+        });
       },
     }).addTo(map);
 
     riverLayerRef.current = riverLayer;
     riverLayer.bringToFront();
-  }, [riversGeoJson, showRivers]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [riversGeoJson]);
+
+  // Fast style-only update when filters, search, API data, or selection change
+  useEffect(() => {
+    if (!riverLayerRef.current) return;
+    riverLayerRef.current.setStyle((feature) => getRiverStyle(feature));
+    riverLayerRef.current.bringToFront();
+  }, [getRiverStyle]);
 
   const handleResetView = () => {
-    setSelectedProvince(null);
-    setSelectedStatusFilter('all');
-    setSelectedToxinType('all');
+    setSelectedRecord(null);
+    setSelectedRatingFilter('all');
     setSearchQuery('');
     fitThailandView(mapRef.current);
   };
+
+  const formattedUpdatedDate = useMemo(() => {
+    if (!apiData?.lastModified) return '';
+    const d = new Date(apiData.lastModified);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('th-TH', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  }, [apiData]);
 
   const apiBadge = (() => {
     if (apiFetchState === 'loading') {
       return {
         dot: 'bg-blue-500 animate-pulse',
         bg: 'bg-blue-50 text-blue-700 border-blue-200',
-        label: 'กำลังดึง API...',
+        label: 'กำลังเชื่อมต่อ คพ....',
       };
     }
     if (apiFetchState === 'success') {
       return {
         dot: 'bg-emerald-500',
         bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        label: 'API สด',
-      };
-    }
-    if (apiFetchState === 'degraded') {
-      return {
-        dot: 'bg-amber-500',
-        bg: 'bg-amber-50 text-amber-800 border-amber-200',
-        label: 'API บางส่วน',
+        label: 'API สด (คพ.)',
       };
     }
     return {
       dot: 'bg-red-500',
       bg: 'bg-red-50 text-red-700 border-red-200',
-      label: 'API ล้มเหลว',
+      label: 'API ขัดข้อง',
     };
   })();
 
   const hasActiveFilters =
-    selectedStatusFilter !== 'all' ||
-    selectedToxinType !== 'all' ||
-    selectedProvince !== null ||
-    searchQuery.trim() !== '';
+    selectedRatingFilter !== 'all' || selectedRecord !== null || searchQuery.trim() !== '';
 
-  // Shared panel inner content for both Desktop Side Panel and Mobile Bottom Sheet
+  // Shared Panel Content matching Main Page MetricBanner + StationFeedList
   const renderPanelContent = () => {
-    if (selectedProvince) {
-      const meta = TOXIN_STATUS_META[selectedProvince.status];
+    if (selectedRecord) {
+      const meta = RATING_META[selectedRecord.rating];
       return (
         <div className="flex flex-col h-full overflow-hidden">
-          {/* Detail Header with Back Button */}
           <div className="px-3.5 py-2.5 border-b border-slate-200 bg-slate-50/90 flex items-center justify-between gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setSelectedProvince(null)}
+              onClick={() => setSelectedRecord(null)}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-950 cursor-pointer py-1 px-2 -ml-1 rounded-lg hover:bg-slate-200/70 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>กลับไปรายชื่อจังหวัด</span>
+              <span>กลับไปรายชื่อแหล่งน้ำ</span>
             </button>
             <button
               type="button"
@@ -518,140 +458,152 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
             </button>
           </div>
 
-          <div className="p-3.5 space-y-3 overflow-y-auto flex-1 text-xs">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-extrabold text-slate-900">
-                  จังหวัด{selectedProvince.provinceNameTh}
+          <div className="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="text-[11px] font-bold text-slate-500">แหล่งน้ำผิวดิน</div>
+                <h2 className="text-lg font-extrabold text-slate-900 mt-0.5">
+                  {selectedRecord.sourceName}
                 </h2>
-                <span
-                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 ${meta.badgeBg} ${meta.badgeText}`}
-                >
-                  {meta.label_th}
-                </span>
+                {selectedRecord.riverMatchName && (
+                  <div className="inline-flex items-center gap-1 text-sky-700 font-semibold mt-1">
+                    <Droplets className="w-3.5 h-3.5" />
+                    <span>{selectedRecord.riverMatchName}</span>
+                  </div>
+                )}
               </div>
-              <p className="mt-2 text-sm font-bold text-slate-900 leading-snug">
-                {selectedProvince.summary_th}
-              </p>
-              <p className="mt-1.5 text-slate-600 leading-relaxed">
-                {selectedProvince.detailNote_th}
-              </p>
+              <span
+                className={`px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 ${meta.badgeBg} ${meta.badgeText}`}
+              >
+                {selectedRecord.qualityLabelTh}
+              </span>
             </div>
 
-            {selectedProvince.toxins.length > 0 && (
-              <div className="space-y-1">
-                <div className="text-[11px] font-bold text-slate-500">สารพิษที่ตรวจพบ / เฝ้าระวัง</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedProvince.toxins.map((tid) => {
-                    const tMeta = TOXIN_TYPES.find((t) => t.id === tid);
+            {/* WQI Score Card */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs font-bold text-slate-600">
+                  ดัชนีคุณภาพน้ำ (WQI)
+                </span>
+                <span className="text-2xl font-extrabold" style={{ color: meta.color }}>
+                  {selectedRecord.wqi}
+                  <span className="text-xs font-semibold text-slate-400"> / 100</span>
+                </span>
+              </div>
+              <div className="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all"
+                  style={{
+                    width: `${Math.min(100, Math.max(0, selectedRecord.wqi))}%`,
+                    backgroundColor: meta.color,
+                  }}
+                />
+              </div>
+              <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
+                <span>0 (เสื่อมโทรมมาก)</span>
+                <span>60</span>
+                <span>70</span>
+                <span>100 (ดีมาก)</span>
+              </div>
+            </div>
+
+            {relatedRiverRecords.length > 1 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold text-slate-500">
+                  ช่วงลุ่มน้ำเดียวกันใน{selectedRecord.riverMatchName}
+                </div>
+                <div className="space-y-1.5">
+                  {relatedRiverRecords.map((seg) => {
+                    const segMeta = RATING_META[seg.rating];
+                    const isCurrent = seg.id === selectedRecord.id;
                     return (
-                      <span
-                        key={tid}
-                        className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200 font-bold text-[11px]"
+                      <button
+                        key={seg.id}
+                        type="button"
+                        onClick={() => setSelectedRecord(seg)}
+                        className={`w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between cursor-pointer ${
+                          isCurrent
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-800'
+                        }`}
                       >
-                        {tMeta?.name_th || tid}
-                      </span>
+                        <span className="font-bold">{seg.sourceName}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
+                            isCurrent ? 'bg-white/20 text-white' : `${segMeta.badgeBg} ${segMeta.badgeText}`
+                          }`}
+                        >
+                          WQI {seg.wqi} • {seg.qualityLabelTh}
+                        </span>
+                      </button>
                     );
                   })}
                 </div>
               </div>
             )}
 
-            {selectedProvince.rivers.length > 0 && (
-              <div className="space-y-1">
-                <div className="text-[11px] font-bold text-slate-500">แม่น้ำ / แหล่งน้ำที่เกี่ยวข้อง</div>
-                <div className="flex flex-wrap gap-1.5 items-center">
-                  {selectedProvince.rivers.map((r) => (
-                    <span
-                      key={r}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 border border-sky-200 font-semibold text-[11px]"
-                    >
-                      <Droplets className="w-3 h-3 text-sky-600 shrink-0" />
-                      {r}
-                    </span>
-                  ))}
-                </div>
+            <div className="pt-3 border-t border-slate-200 space-y-1.5 text-[11px] text-slate-500">
+              <div className="flex items-start gap-1.5">
+                <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-400" />
+                <span>
+                  แหล่งข้อมูล: กรมควบคุมมลพิษ ({apiData?.resourceName || 'WQI'})
+                  {formattedUpdatedDate ? ` • อัปเดต ${formattedUpdatedDate}` : ''}
+                </span>
               </div>
-            )}
-
-            <div className="pt-2.5 border-t border-slate-200 flex items-start gap-1.5 text-[11px] text-slate-500">
-              <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-400" />
-              <span>อ้างอิง: {selectedProvince.sources.join(', ')}</span>
+              {apiData?.sourceUrl && (
+                <a
+                  href={apiData.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-blue-600 hover:underline font-semibold"
+                >
+                  <span>เปิดชุดข้อมูลต้นทาง pcd.gdcatalog.go.th</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </div>
-
-            <button
-              type="button"
-              onClick={() => setIsHealthModalOpen(true)}
-              className="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
-            >
-              <Stethoscope className="w-4 h-4" />
-              <span>เจอและกินเข้าไปแล้วทำยังไง?</span>
-            </button>
           </div>
         </div>
       );
     }
 
-    // Overview & Filtered Province List View
-    const watchCount = statusCounts.downstream_watch + statusCounts.ongoing_risk;
-    const totalFlagged = apiData?.flaggedCount ?? Object.keys(FLAGGED_PROVINCE_TOXINS).length;
+    const summary = apiData?.summary || { total: 0, good: 0, fair: 0, poor: 0 };
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        {/* Compact 3-Stat Summary Strip */}
+        {/* 3 Metric Cards matching MetricBanner.tsx */}
         <div className="grid grid-cols-3 gap-1.5 p-3 pb-2 shrink-0">
-          <button
-            type="button"
-            onClick={() =>
-              setSelectedStatusFilter((prev) => (prev === 'detected' ? 'all' : 'detected'))
-            }
-            className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
-              selectedStatusFilter === 'detected'
-                ? 'bg-[#c25525] text-white border-[#c25525]'
-                : 'bg-orange-50/80 hover:bg-orange-100/70 border-orange-200/80 text-slate-900'
-            }`}
-          >
-            <div className="text-base font-extrabold leading-none">{statusCounts.detected}</div>
-            <div
-              className={`text-[10px] font-bold mt-1 ${
-                selectedStatusFilter === 'detected' ? 'text-orange-100' : 'text-orange-800'
-              }`}
-            >
-              พบสารพิษสูง
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              setSelectedStatusFilter((prev) =>
-                prev === 'downstream_watch' ? 'all' : 'downstream_watch'
-              )
-            }
-            className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
-              selectedStatusFilter === 'downstream_watch'
-                ? 'bg-sky-700 text-white border-sky-700'
-                : 'bg-sky-50/80 hover:bg-sky-100/70 border-sky-200/80 text-slate-900'
-            }`}
-          >
-            <div className="text-base font-extrabold leading-none">{watchCount}</div>
-            <div
-              className={`text-[10px] font-bold mt-1 ${
-                selectedStatusFilter === 'downstream_watch' ? 'text-sky-100' : 'text-sky-800'
-              }`}
-            >
-              ท้ายน้ำ/เสี่ยง
-            </div>
-          </button>
-
-          <div className="p-2 rounded-xl border bg-slate-50 border-slate-200 text-slate-900">
-            <div className="text-base font-extrabold leading-none">{totalFlagged}</div>
-            <div className="text-[10px] font-bold text-slate-500 mt-1">จังหวัดเฝ้าระวัง</div>
-          </div>
+          {(['poor', 'fair', 'good'] as WqiRating[]).map((key) => {
+            const meta = RATING_META[key];
+            const active = selectedRatingFilter === key;
+            const count = summary[key];
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setSelectedRatingFilter((prev) => (prev === key ? 'all' : key))}
+                className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                  active ? meta.activeBg : `${meta.cardBg} ${meta.cardBorder} text-slate-900`
+                }`}
+              >
+                <div className="text-base font-extrabold leading-none">{count}</div>
+                <div className={`text-[11px] font-bold mt-1 ${active ? 'text-white/90' : ''}`}>
+                  {meta.labelTh}
+                </div>
+                <div
+                  className={`text-[9px] font-semibold ${
+                    active ? 'text-white/80' : 'text-slate-500'
+                  }`}
+                >
+                  {meta.rangeTh}
+                </div>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Search & Filter Section */}
-        <div className="px-3 pb-2.5 space-y-2 border-b border-slate-200 shrink-0">
+        {/* Search & Reset */}
+        <div className="px-3 pb-2.5 border-b border-slate-200 shrink-0">
           <div className="flex items-center gap-1.5">
             <div className="relative flex-1">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -659,8 +611,8 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ค้นหาจังหวัด หรือชื่อแม่น้ำ..."
-                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                placeholder="ค้นหาแม่น้ำ / แหล่งน้ำ..."
+                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               {searchQuery && (
                 <button
@@ -682,136 +634,56 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
               </button>
             )}
           </div>
-
-          {/* Toxin Type Filter Chips */}
-          <div className="flex flex-wrap gap-1">
-            {TOXIN_TYPES.map((toxin) => {
-              const active = selectedToxinType === toxin.id;
-              return (
-                <button
-                  key={toxin.id}
-                  type="button"
-                  onClick={() => setSelectedToxinType(toxin.id)}
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold cursor-pointer border transition-colors ${
-                    active
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
-                  }`}
-                >
-                  {toxin.name_th}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Collapsible Compact Legend */}
-          <div>
-            <button
-              type="button"
-              onClick={() => setIsLegendExpanded((p) => !p)}
-              className="w-full flex items-center justify-between text-[11px] font-bold text-slate-600 hover:text-slate-900 py-0.5 cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-                <span>สัญลักษณ์และตัวกรอง 6 ระดับ</span>
-              </span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform ${
-                  isLegendExpanded ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
-
-            {isLegendExpanded && (
-              <div className="mt-1.5 grid grid-cols-1 gap-1 pt-1.5 border-t border-slate-100">
-                {TOXIN_STATUS_ORDER.map((statusKey) => {
-                  const meta = TOXIN_STATUS_META[statusKey];
-                  const count = statusCounts[statusKey];
-                  const isActive = selectedStatusFilter === statusKey;
-                  return (
-                    <button
-                      key={statusKey}
-                      type="button"
-                      onClick={() =>
-                        setSelectedStatusFilter((prev) =>
-                          prev === statusKey ? 'all' : statusKey
-                        )
-                      }
-                      className={`w-full text-left px-2 py-1 rounded-lg border text-[11px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                        isActive
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span
-                          className="w-3 h-3 rounded shrink-0 border"
-                          style={{
-                            backgroundColor: meta.color,
-                            borderColor: meta.borderColor,
-                          }}
-                        />
-                        <span className="font-bold truncate">{meta.label_th}</span>
-                      </div>
-                      <span
-                        className={`font-bold px-1.5 py-0.5 rounded text-[10px] shrink-0 ${
-                          isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {count} จ.
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* Scrollable Province List */}
+        {/* Scrollable Water Quality Feed List */}
         <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
-          {filteredProvinces.length === 0 ? (
+          {apiFetchState === 'loading' && !apiData ? (
+            <div className="text-center py-10 text-xs text-slate-500">
+              กำลังดึงข้อมูล WQI ล่าสุดจากกรมควบคุมมลพิษ...
+            </div>
+          ) : filteredRecords.length === 0 ? (
             <div className="text-center py-8 text-xs text-slate-500">
-              ไม่พบจังหวัดที่ตรงกับเงื่อนไขที่เลือก
+              ไม่พบแหล่งน้ำที่ตรงกับเงื่อนไขที่เลือก
             </div>
           ) : (
-            filteredProvinces.map((rec) => {
-              const meta = TOXIN_STATUS_META[rec.status];
+            filteredRecords.map((rec) => {
+              const meta = RATING_META[rec.rating];
               return (
                 <button
-                  key={rec.provinceNameTh}
+                  key={rec.id}
                   type="button"
-                  onClick={() => handleSelectProvince(rec)}
-                  className="w-full text-left p-2.5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all cursor-pointer group"
+                  onClick={() => handleSelectRecord(rec)}
+                  className="w-full text-left p-2.5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all cursor-pointer group flex items-center justify-between gap-2"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
                       <span
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: meta.color }}
                       />
                       <span className="text-xs font-extrabold text-slate-900 truncate">
-                        จ.{rec.provinceNameTh}
+                        {rec.sourceName}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.badgeBg} ${meta.badgeText}`}
-                      >
-                        {meta.label_th}
-                      </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-700" />
-                    </div>
+                    {rec.riverMatchName && (
+                      <div className="text-[10px] text-sky-700 font-semibold mt-0.5 pl-4 truncate">
+                        {rec.riverMatchName}
+                      </div>
+                    )}
                   </div>
-                  <p className="text-[11px] text-slate-600 mt-1 line-clamp-1">
-                    {rec.summary_th}
-                  </p>
-                  {rec.rivers.length > 0 && (
-                    <div className="flex items-center gap-1 mt-1 text-[10px] text-sky-700 font-semibold truncate">
-                      <Droplets className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{rec.rivers.join(' • ')}</span>
-                    </div>
-                  )}
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="text-xs font-extrabold text-slate-900">
+                      {rec.wqi}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.badgeBg} ${meta.badgeText}`}
+                    >
+                      {rec.qualityLabelTh}
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-700" />
+                  </div>
                 </button>
               );
             })
@@ -826,61 +698,48 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
       {/* Full-bleed Map Canvas */}
       <div ref={mapContainerRef} className="w-full h-full z-0" />
 
-      {/* Floating Top Command Bar */}
+      {/* Floating Top Navbar matching TelemetryNavbar */}
       <div className="absolute top-3 left-3 right-3 z-[600] flex items-center justify-between gap-2 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-200/90 px-2.5 sm:px-3.5 py-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onClose}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200 transition-colors cursor-pointer shrink-0"
-            title="กลับสู่แผนที่น้ำท่วม"
+            title="กลับสู่แผนที่ระดับน้ำ"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">แผนที่น้ำท่วม</span>
+            <span className="hidden sm:inline">แผนที่ระดับน้ำ</span>
           </button>
 
-          <div className="w-7 h-7 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center shrink-0">
-            <Biohazard className="w-4 h-4 text-amber-600" />
+          <div className="w-8 h-8 rounded-xl bg-blue-600/10 border border-blue-500/30 flex items-center justify-center shrink-0">
+            <Waves className="w-4 h-4 text-blue-600" />
           </div>
 
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
-                สารพิษในน้ำ
+                คุณภาพน้ำผิวดิน (WQI)
               </span>
               <button
                 type="button"
                 onClick={() => setIsApiModalOpen(true)}
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer shrink-0 ${apiBadge.bg}`}
-                title="คลิกเพื่อดูสถานะการดึงข้อมูล API จริง"
+                title="คลิกเพื่อดูรายละเอียด API กรมควบคุมมลพิษ"
               >
                 <span className={`w-2 h-2 rounded-full ${apiBadge.dot}`} />
                 <span>{apiBadge.label}</span>
               </button>
             </div>
             <p className="text-[10px] text-slate-500 truncate hidden sm:block">
-              {TOXIN_DATASET_META.updatedLabel_th} • แยกข้อมูลน้ำท่วมออกทั้งหมด
+              กรมควบคุมมลพิษ (PCD)
+              {apiData?.resourceName ? ` • ${apiData.resourceName}` : ''}
+              {formattedUpdatedDate ? ` • อัปเดต ${formattedUpdatedDate}` : ''}
             </p>
           </div>
         </div>
 
         {/* Right Action Buttons */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowRivers((p) => !p)}
-            className={`w-9 h-9 sm:w-auto sm:px-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors ${
-              showRivers
-                ? 'bg-sky-50 border-sky-300 text-sky-700'
-                : 'bg-slate-50 border-slate-200 text-slate-600'
-            }`}
-            title="เปิด/ปิดเส้นแม่น้ำ"
-            aria-label="เปิด/ปิดเส้นแม่น้ำ"
-          >
-            <Droplets className="w-4 h-4" />
-            <span className="hidden md:inline">แม่น้ำ</span>
-          </button>
-
           <button
             type="button"
             onClick={() => fitThailandView(mapRef.current)}
@@ -893,7 +752,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
 
           <button
             type="button"
-            onClick={() => fetchAllToxinData(true)}
+            onClick={() => fetchWaterQualityData(true)}
             disabled={apiFetchState === 'loading'}
             className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center cursor-pointer disabled:opacity-50"
             title="รีเฟรชข้อมูล API"
@@ -906,24 +765,24 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
 
           <button
             type="button"
-            onClick={() => setIsHealthModalOpen(true)}
-            className="h-9 px-2.5 sm:px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1 cursor-pointer shadow-sm"
-            title="เจอและกินเข้าไปแล้วทำยังไง?"
+            onClick={() => setIsGuideModalOpen(true)}
+            className="h-9 px-2.5 sm:px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer shadow-sm"
+            title="เกณฑ์ดัชนีคุณภาพน้ำ WQI"
           >
-            <Stethoscope className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">เจอ/กินเข้าไปทำไง?</span>
+            <Info className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline">เกณฑ์ WQI</span>
           </button>
         </div>
       </div>
 
-      {/* Loading / Error Banner */}
+      {/* Error Banner */}
       {apiFetchState === 'error' && (
         <div className="absolute top-[70px] left-1/2 -translate-x-1/2 z-[650] bg-red-600 text-white px-4 py-2 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>ดึงข้อมูล API ไม่สำเร็จ: {apiError}</span>
+          <span>ดึงข้อมูล คพ. ไม่สำเร็จ: {apiError}</span>
           <button
             type="button"
-            onClick={() => fetchAllToxinData(true)}
+            onClick={() => fetchWaterQualityData(true)}
             className="underline ml-1 cursor-pointer"
           >
             ลองใหม่
@@ -931,8 +790,8 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
         </div>
       )}
 
-      {/* Desktop Left Side Panel (Open by default) */}
-      <aside className="hidden sm:flex flex-col absolute top-[70px] left-3 bottom-3 w-[368px] z-[580] bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden">
+      {/* Desktop Left Side Panel */}
+      <aside className="hidden sm:flex flex-col absolute top-[70px] left-3 bottom-3 w-[380px] z-[580] bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden">
         {renderPanelContent()}
       </aside>
 
@@ -946,18 +805,18 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
           <div className="w-10 h-1 rounded-full bg-slate-300 mb-2" />
           <div className="w-full flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <MapPin className="w-4 h-4 text-[#c25525] shrink-0" />
+              <Waves className="w-4 h-4 text-blue-600 shrink-0" />
               <span className="text-xs font-extrabold text-slate-900 truncate">
-                {selectedProvince
-                  ? `จังหวัด${selectedProvince.provinceNameTh}`
-                  : 'สารพิษในน้ำ 77 จังหวัด'}
+                {selectedRecord
+                  ? `${selectedRecord.sourceName} (WQI ${selectedRecord.wqi})`
+                  : `คุณภาพน้ำผิวดิน ${apiData?.summary.total || 0} แหล่งน้ำ`}
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-extrabold">
-                พบแล้ว {statusCounts.detected}
+              <span className="px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[11px] font-extrabold">
+                เสื่อมโทรม {apiData?.summary.poor || 0}
               </span>
-              {isMobileSheetExpanded || selectedProvince ? (
+              {isMobileSheetExpanded || selectedRecord ? (
                 <ChevronDown className="w-4 h-4 text-slate-500" />
               ) : (
                 <ChevronUp className="w-4 h-4 text-slate-500" />
@@ -966,14 +825,14 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
           </div>
         </button>
 
-        {(isMobileSheetExpanded || selectedProvince !== null) && (
+        {(isMobileSheetExpanded || selectedRecord !== null) && (
           <div className="border-t border-slate-200 flex-1 overflow-hidden flex flex-col min-h-[42vh]">
             {renderPanelContent()}
           </div>
         )}
       </div>
 
-      {/* Real API Status Details Modal */}
+      {/* API Status Details Modal */}
       {isApiModalOpen && (
         <div className="fixed inset-0 z-[1100] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
           <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
@@ -982,10 +841,10 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
                 <Activity className="w-5 h-5 text-emerald-400" />
                 <div>
                   <h2 className="text-sm sm:text-base font-extrabold">
-                    สถานะการดึงข้อมูล API จริง
+                    สถานะ API กรมควบคุมมลพิษ (PCD)
                   </h2>
                   <p className="text-[11px] text-slate-400">
-                    ตรวจสอบการเชื่อมต่อจริงแบบ Real-time
+                    ดึงข้อมูลสดจากศูนย์ข้อมูลเปิดภาครัฐ pcd.gdcatalog.go.th
                   </p>
                 </div>
               </div>
@@ -1002,7 +861,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="font-extrabold text-slate-900">
-                    1. Toxin Dataset API (/api/water-toxins)
+                    PCD CKAN Open Data (/api/water-toxins)
                   </span>
                   {apiFetchState === 'error' ? (
                     <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold">
@@ -1016,150 +875,111 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
                   )}
                 </div>
                 {apiData && (
-                  <div className="text-slate-600 space-y-0.5">
+                  <div className="text-slate-600 space-y-1">
                     <div>
-                      ความเร็วตอบสนอง (Client): <strong>{clientLatencyMs} ms</strong>
+                      ชุดข้อมูล: <strong>{apiData.resourceName}</strong>
                     </div>
                     <div>
-                      ข้อมูลจังหวัดที่ดึงได้:{' '}
-                      <strong>
-                        {apiData.flaggedCount} จังหวัดเฝ้าระวัง / {apiData.totalProvinces}{' '}
-                        จังหวัดทั้งหมด
-                      </strong>
+                      จำนวนแหล่งน้ำที่ดึงได้: <strong>{apiData.summary.total} แหล่งน้ำ</strong>{' '}
+                      (ค่าเฉลี่ย WQI: <strong>{apiData.summary.avgWqi ?? '-'}</strong>)
                     </div>
                     <div>
-                      เวลาดึงล่าสุด:{' '}
-                      <strong>
-                        {new Date(apiData.fetchedAt).toLocaleString('th-TH')}
-                      </strong>
+                      ความเร็วตอบสนอง: <strong>{clientLatencyMs} ms</strong> (Server:{' '}
+                      {apiData.latencyMs} ms)
                     </div>
+                    {formattedUpdatedDate && (
+                      <div>
+                        วันที่อัปเดตบนระบบ คพ.: <strong>{formattedUpdatedDate}</strong>
+                      </div>
+                    )}
+                    {apiData.sourceUrl && (
+                      <a
+                        href={apiData.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-blue-600 hover:underline font-semibold pt-1"
+                      >
+                        <span>ตรวจสอบหน้าชุดข้อมูลต้นทาง</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
                   </div>
                 )}
                 {apiError && <div className="text-red-600 font-semibold">{apiError}</div>}
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-slate-900">
-                    2. Open Government Data (data.go.th)
-                  </span>
-                  {apiData?.externalCheck?.ok ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      HTTP {apiData.externalCheck.httpStatus} OK
-                    </span>
-                  ) : (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold shrink-0">
-                      {apiData?.externalCheck?.error || 'ไม่พร้อมใช้งาน'}
-                    </span>
-                  )}
-                </div>
-                {apiData?.externalCheck && (
-                  <div className="text-slate-600 space-y-1">
-                    <div>
-                      Latency: <strong>{apiData.externalCheck.latencyMs} ms</strong> • ชุดข้อมูลคุณภาพน้ำที่พบ:{' '}
-                      <strong>
-                        {apiData.externalCheck.datasetsFound ?? '-'} ชุดข้อมูล
-                      </strong>
-                    </div>
-                    {apiData.externalCheck.sampleTitles.length > 0 && (
-                      <ul className="list-disc pl-4 text-[11px] text-slate-500">
-                        {apiData.externalCheck.sampleTitles.map((t, i) => (
-                          <li key={i}>{t}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
-
               <button
                 type="button"
-                onClick={() => fetchAllToxinData(true)}
+                onClick={() => fetchWaterQualityData(true)}
                 disabled={apiFetchState === 'loading'}
-                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw
                   className={`w-4 h-4 ${apiFetchState === 'loading' ? 'animate-spin' : ''}`}
                 />
-                <span>ทดสอบดึงข้อมูล API ใหม่ตอนนี้</span>
+                <span>ดึงข้อมูลใหม่จาก คพ. ตอนนี้</span>
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Health & Safety Guidance Modal */}
-      {isHealthModalOpen && (
+      {/* WQI Criteria Modal */}
+      {isGuideModalOpen && (
         <div className="fixed inset-0 z-[1100] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
             <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
-                  <Stethoscope className="w-5 h-5" />
-                </div>
+              <div className="flex items-center gap-2">
+                <Waves className="w-5 h-5 text-sky-400" />
                 <div>
                   <h2 className="text-sm sm:text-base font-extrabold">
-                    สารตะกั่วและสารพิษในน้ำ: เจอและกินเข้าไปแล้วทำยังไง?
+                    เกณฑ์ดัชนีคุณภาพน้ำผิวดิน (WQI)
                   </h2>
                   <p className="text-[11px] text-slate-300">
-                    คำแนะนำการปฐมพยาบาลเบื้องต้น การป้องกัน และสายด่วนฉุกเฉิน
+                    มาตรฐานกรมควบคุมมลพิษ กระทรวงทรัพยากรธรรมชาติและสิ่งแวดล้อม
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setIsHealthModalOpen(false)}
-                className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+                onClick={() => setIsGuideModalOpen(false)}
+                className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
-              {TOXIN_HEALTH_GUIDANCE.map((sec) => (
-                <div
-                  key={sec.title_th}
-                  className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2"
-                >
-                  <h3 className="font-extrabold text-slate-900 text-sm">
-                    {sec.title_th}
-                  </h3>
-                  <ul className="list-disc pl-5 space-y-1.5 text-slate-700 leading-relaxed">
-                    {sec.items.map((item, idx) => (
-                      <li key={idx}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-
-              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
-                <div className="flex items-center gap-2 font-extrabold text-amber-950 text-sm">
-                  <Phone className="w-4 h-4 text-amber-700" />
-                  <span>สายด่วนแจ้งเหตุและปรึกษาทางการแพทย์</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {TOXIN_HOTLINES.map((h) => (
-                    <a
-                      key={h.number}
-                      href={`tel:${h.number}`}
-                      className="p-3 rounded-xl bg-white border border-amber-200 hover:border-amber-400 transition-colors flex items-center justify-between gap-2"
-                    >
-                      <div>
-                        <div className="font-bold text-slate-900 text-xs">
-                          {h.name_th}
-                        </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
-                          {h.description_th}
-                        </div>
+            <div className="p-4 sm:p-5 space-y-2.5 text-xs">
+              {(['good', 'fair', 'poor'] as WqiRating[]).map((key) => {
+                const meta = RATING_META[key];
+                return (
+                  <div
+                    key={key}
+                    className={`p-3 rounded-2xl border ${meta.cardBorder} ${meta.cardBg} flex items-center justify-between`}
+                  >
+                    <div>
+                      <div className="font-extrabold text-slate-900">{meta.labelTh}</div>
+                      <div className="text-[11px] text-slate-600 mt-0.5">
+                        {key === 'good'
+                          ? 'แหล่งน้ำสะอาด เหมาะสมต่อการอุปโภค-บริโภคหลังผ่านการปรับปรุงคุณภาพทั่วไป'
+                          : key === 'fair'
+                          ? 'คุณภาพน้ำปานกลาง ใช้เพื่อการเกษตรและอุตสาหกรรมได้'
+                          : 'คุณภาพน้ำเสื่อมโทรม ต้องผ่านการบำบัดเป็นพิเศษก่อนนำมาใช้'}
                       </div>
-                      <span className="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-sm shrink-0">
-                        {h.number}
-                      </span>
-                    </a>
-                  ))}
-                </div>
-              </div>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full font-extrabold shrink-0 ${meta.badgeBg} ${meta.badgeText}`}
+                    >
+                      {meta.rangeTh}
+                    </span>
+                  </div>
+                );
+              })}
+              <p className="text-[11px] text-slate-500 pt-1 leading-relaxed">
+                คำนวณจากพารามิเตอร์หลัก 5 ตัวของกรมควบคุมมลพิษ ได้แก่ ออกซิเจนละลายน้ำ (DO),
+                ความสกปรกสารอินทรีย์ (BOD), แบคทีเรียโคลิฟอร์มทั้งหมด (TCB), ฟีคอลโคลิฟอร์ม (FCB)
+                และแอมโมเนียไนโตรเจน (NH3-N)
+              </p>
             </div>
           </div>
         </div>

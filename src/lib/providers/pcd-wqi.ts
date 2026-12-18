@@ -1,0 +1,245 @@
+/**
+ * Pollution Control Department (PCD) Surface Water Quality Index (WQI) Provider
+ * กรมควบคุมมลพิษ - ศูนย์ข้อมูลเปิดภาครัฐ (pcd.gdcatalog.go.th)
+ * Fetches live official WQI dataset via CKAN API (no static/mocked heavy-metal data).
+ */
+
+const PCD_WQI_PACKAGE_URL =
+  'https://pcd.gdcatalog.go.th/api/3/action/package_show?id=c6497144-662f-4195-8da2-a7fef7012131';
+const PCD_DATASET_PAGE_URL =
+  'https://pcd.gdcatalog.go.th/dataset/c6497144-662f-4195-8da2-a7fef7012131';
+
+export type WqiRating = 'good' | 'fair' | 'poor';
+
+export interface WaterQualityRecord {
+  id: string;
+  sourceName: string;
+  riverMatchName: string | null;
+  wqi: number;
+  qualityLabelTh: string;
+  rating: WqiRating;
+}
+
+export interface PcdWqiResult {
+  ok: boolean;
+  apiStatus: 'LIVE' | 'ERROR';
+  datasetTitle: string;
+  resourceName: string;
+  resourceUrl: string;
+  lastModified: string | null;
+  fetchedAt: string;
+  latencyMs: number;
+  sourceUrl: string;
+  records: WaterQualityRecord[];
+  summary: {
+    total: number;
+    good: number;
+    fair: number;
+    poor: number;
+    avgWqi: number | null;
+    lowest: WaterQualityRecord | null;
+  };
+  error?: string;
+}
+
+// Maps PCD surface water source names to river names in rivers-major-lite.json (`properties.th`)
+const RIVER_MATCH_RULES: Array<{ pattern: RegExp; riverTh: string }> = [
+  { pattern: /^เจ้าพระยา/, riverTh: 'แม่น้ำเจ้าพระยา' },
+  { pattern: /^ท่าจีน/, riverTh: 'แม่น้ำท่าจีน' },
+  { pattern: /^บางปะกง/, riverTh: 'แม่น้ำบางปะกง' },
+  { pattern: /^ปราจีนบุรี/, riverTh: 'แม่น้ำปราจีนบุรี' },
+  { pattern: /^นครนายก/, riverTh: 'แม่น้ำนครนายก' },
+  { pattern: /^ป่าสัก/, riverTh: 'แม่น้ำป่าสัก' },
+  { pattern: /^สะแกกรัง/, riverTh: 'แม่น้ำสะแกกรัง' },
+  { pattern: /^ปิง/, riverTh: 'แม่น้ำปิง' },
+  { pattern: /^วัง/, riverTh: 'แม่น้ำวัง' },
+  { pattern: /^ยม/, riverTh: 'แม่น้ำยม' },
+  { pattern: /^น่าน/, riverTh: 'แม่น้ำน่าน' },
+  { pattern: /^กก/, riverTh: 'แม่น้ำกก' },
+  { pattern: /^อิง/, riverTh: 'แม่น้ำอิง' },
+  { pattern: /^แม่กลอง/, riverTh: 'แม่น้ำแม่กลอง' },
+  { pattern: /^แควใหญ่/, riverTh: 'แม่น้ำแควใหญ่' },
+  { pattern: /^แควน้อย/, riverTh: 'แม่น้ำแควน้อย' },
+  { pattern: /^เพชรบุรี/, riverTh: 'แม่น้ำเพชรบุรี' },
+  { pattern: /^ปราณบุรี/, riverTh: 'แม่น้ำปราณบุรี' },
+  { pattern: /^ชี$/, riverTh: 'แม่น้ำชี' },
+  { pattern: /^มูล$/, riverTh: 'แม่น้ำมูล' },
+  { pattern: /^เลย$/, riverTh: 'แม่น้ำเลย' },
+  { pattern: /^สงคราม/, riverTh: 'แม่น้ำสงคราม' },
+  { pattern: /^ตาปี/, riverTh: 'แม่น้ำตาปี' },
+  { pattern: /^ตรัง/, riverTh: 'แม่น้ำตรัง' },
+  { pattern: /^ปัตตานี/, riverTh: 'แม่น้ำปัตตานี' },
+  { pattern: /^สายบุรี/, riverTh: 'แม่น้ำสายบุรี' },
+];
+
+export function matchRiverGeoName(sourceName: string): string | null {
+  const clean = sourceName.trim();
+  for (const rule of RIVER_MATCH_RULES) {
+    if (rule.pattern.test(clean)) {
+      return rule.riverTh;
+    }
+  }
+  return null;
+}
+
+export function classifyWqi(wqi: number, rawLabel?: string): { rating: WqiRating; labelTh: string } {
+  if (wqi <= 60) {
+    return { rating: 'poor', labelTh: rawLabel || 'เสื่อมโทรม' };
+  }
+  if (wqi <= 70) {
+    return { rating: 'fair', labelTh: rawLabel || 'พอใช้' };
+  }
+  return { rating: 'good', labelTh: rawLabel || 'ดี' };
+}
+
+function parseWqiCsv(csvText: string): WaterQualityRecord[] {
+  const lines = csvText
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (lines.length <= 1) return [];
+
+  const records: WaterQualityRecord[] = [];
+  for (let i = 1; i < lines.length; i++) {
+    const parts = lines[i].split(',').map((p) => p.trim());
+    if (parts.length < 2) continue;
+
+    const sourceName = parts[0];
+    const wqi = Number(parts[1]);
+    const rawLabel = parts[2] || '';
+    if (!sourceName || isNaN(wqi)) continue;
+
+    const { rating, labelTh } = classifyWqi(wqi, rawLabel);
+    records.push({
+      id: `pcd-wqi-${i}-${sourceName}`,
+      sourceName,
+      riverMatchName: matchRiverGeoName(sourceName),
+      wqi,
+      qualityLabelTh: labelTh,
+      rating,
+    });
+  }
+
+  // Sort lowest WQI (most degraded) first so critical rivers appear at the top
+  records.sort((a, b) => a.wqi - b.wqi || a.sourceName.localeCompare(b.sourceName, 'th'));
+  return records;
+}
+
+let cachedResult: { value: PcdWqiResult; expiresAt: number } | null = null;
+const CACHE_TTL_MS = 15 * 60 * 1000;
+
+export async function fetchPcdWaterQuality(options?: {
+  forceRefresh?: boolean;
+}): Promise<PcdWqiResult> {
+  if (!options?.forceRefresh && cachedResult && Date.now() < cachedResult.expiresAt) {
+    return cachedResult.value;
+  }
+
+  const startedAt = Date.now();
+  const fetchedAt = new Date().toISOString();
+
+  try {
+    const pkgRes = await fetch(PCD_WQI_PACKAGE_URL, {
+      signal: AbortSignal.timeout(7000),
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    });
+
+    if (!pkgRes.ok) {
+      throw new Error(`PCD CKAN HTTP ${pkgRes.status}`);
+    }
+
+    const pkgJson = await pkgRes.json();
+    const pkg = pkgJson?.result;
+    const resources: any[] = Array.isArray(pkg?.resources) ? pkg.resources : [];
+
+    // Prefer CSV resources, sorted by last_modified descending (latest year first)
+    const csvResources = resources
+      .filter((r) => String(r?.format || '').toUpperCase() === 'CSV' && r?.url)
+      .sort((a, b) => {
+        const ta = new Date(a.last_modified || a.created || 0).getTime();
+        const tb = new Date(b.last_modified || b.created || 0).getTime();
+        return tb - ta;
+      });
+
+    const latestResource = csvResources[0];
+    if (!latestResource?.url) {
+      throw new Error('No CSV resource found in PCD WQI package');
+    }
+
+    const csvRes = await fetch(latestResource.url, {
+      signal: AbortSignal.timeout(7000),
+      cache: 'no-store',
+    });
+
+    if (!csvRes.ok) {
+      throw new Error(`PCD CSV HTTP ${csvRes.status}`);
+    }
+
+    const csvText = await csvRes.text();
+    const records = parseWqiCsv(csvText);
+
+    if (records.length === 0) {
+      throw new Error('Parsed 0 records from PCD WQI CSV');
+    }
+
+    const good = records.filter((r) => r.rating === 'good').length;
+    const fair = records.filter((r) => r.rating === 'fair').length;
+    const poor = records.filter((r) => r.rating === 'poor').length;
+    const avgWqi = Math.round(
+      records.reduce((acc, r) => acc + r.wqi, 0) / records.length
+    );
+
+    const result: PcdWqiResult = {
+      ok: true,
+      apiStatus: 'LIVE',
+      datasetTitle: pkg?.title || 'ข้อมูลคุณภาพน้ำตามดัชนีคุณภาพน้ำแหล่งน้ำผิวดินรายแหล่งน้ำ',
+      resourceName: latestResource.name || 'WQI ล่าสุด',
+      resourceUrl: latestResource.url,
+      lastModified: latestResource.last_modified || pkg?.metadata_modified || null,
+      fetchedAt,
+      latencyMs: Date.now() - startedAt,
+      sourceUrl: PCD_DATASET_PAGE_URL,
+      records,
+      summary: {
+        total: records.length,
+        good,
+        fair,
+        poor,
+        avgWqi,
+        lowest: records[0] || null,
+      },
+    };
+
+    cachedResult = {
+      value: result,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    };
+
+    return result;
+  } catch (err) {
+    return {
+      ok: false,
+      apiStatus: 'ERROR',
+      datasetTitle: 'ข้อมูลคุณภาพน้ำตามดัชนีคุณภาพน้ำแหล่งน้ำผิวดินรายแหล่งน้ำ',
+      resourceName: '',
+      resourceUrl: '',
+      lastModified: null,
+      fetchedAt,
+      latencyMs: Date.now() - startedAt,
+      sourceUrl: PCD_DATASET_PAGE_URL,
+      records: [],
+      summary: {
+        total: 0,
+        good: 0,
+        fair: 0,
+        poor: 0,
+        avgWqi: null,
+        lowest: null,
+      },
+      error: err instanceof Error ? err.message : 'ไม่สามารถเชื่อมต่อ API กรมควบคุมมลพิษได้',
+    };
+  }
+}
