@@ -162,7 +162,7 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
       </div>
 
       {/* 2. Desktop Unified Command Center Bar (Docked 2-Tier Header) */}
-      <header className="hidden lg:block fixed top-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs transition-all font-sans">
+      <header className="hidden lg:block fixed top-0 left-0 right-0 z-[950] bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs transition-all font-sans">
         {/* Tier 1: Operations & Agency Header (Height ~54px) */}
         <div className="w-full px-4 lg:px-6 h-14 flex items-center justify-between gap-4">
           {/* Brand & Thai Public Service Title + Agency Attribution Badges */}
