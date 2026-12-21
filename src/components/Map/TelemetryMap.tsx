@@ -1335,7 +1335,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
 
       {/* Floating Map Controls (Top Right - clean thumb accessible, stable position) */}
       {mapViewMode === '2d' && (
-        <div className={`absolute top-[64px] sm:top-4 right-3 sm:right-4 z-[700] flex flex-col items-end gap-2 transition-all ${isBottomSheetExpanded ? 'hidden lg:flex' : ''}`}>
+        <div className={`absolute top-[64px] lg:top-4 right-3 sm:right-4 z-[700] flex flex-col items-end gap-2 transition-all ${isBottomSheetExpanded ? 'hidden lg:flex' : ''}`}>
           {/* Toggle 3D Terrain Mode Button */}
           <button
             type="button"
@@ -1681,7 +1681,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
 
       {/* Map Legend (Top Left, Collapsible on Mobile, with Icons and Text paired with Colors) */}
       {mapViewMode === '2d' && (
-        <div className={`absolute top-[64px] sm:top-4 left-3 sm:left-4 z-[700] max-w-[240px] sm:max-w-xs transition-all ${isBottomSheetExpanded ? 'hidden lg:block' : ''}`}>
+        <div className={`absolute top-[64px] lg:top-4 left-3 sm:left-4 z-[700] max-w-[240px] sm:max-w-xs transition-all ${isBottomSheetExpanded ? 'hidden lg:block' : ''}`}>
           <button
             type="button"
             onClick={() => setIsLegendOpen(!isLegendOpen)}

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { ProvinceStatusReport, NationwideCoverageSummary, DataStatus } from '@/lib/providers/types';
 import { THAILAND_PROVINCES } from '@/data/thailand-provinces';
+import { formatBangkokDateTime } from '@/lib/format/bangkok-time';
 
 interface ProvinceStatusCardProps {
   selectedProvince: string;
@@ -233,18 +234,18 @@ export const ProvinceStatusCard: React.FC<ProvinceStatusCardProps> = ({
           </div>
         </div>
 
-        {report?.observedAt && (
-          <div className="flex items-center gap-1 text-[11px] text-slate-500 self-start sm:self-center">
+        {report?.observedAt && formatBangkokDateTime(report.observedAt) && (
+          <div className="flex items-center gap-1 text-[11px] text-slate-500 self-start sm:self-center flex-shrink-0">
             <Clock className="w-3 h-3 text-slate-400" />
-            <span>ตรวจวัด: {report.observedAt.replace('T', ' ').slice(0, 16)} น.</span>
+            <span>ตรวจวัด: {formatBangkokDateTime(report.observedAt)} น.</span>
           </div>
         )}
       </div>
 
-      {/* Underlying Evidence List (Rule #9 & Section 9: Store/display underlying evidence) */}
+      {/* Summary of watched stations / reasons */}
       <div className="space-y-1 pt-0.5">
-        <div className="text-[11px] font-bold text-slate-700 uppercase tracking-wide">
-          หลักฐานและการประเมินสถานการณ์ (Underlying Evidence):
+        <div className="text-[11px] font-bold text-slate-700">
+          สรุปจุดที่ต้องจับตา:
         </div>
         {report && report.evidence && report.evidence.length > 0 ? (
           <ul className="space-y-1">
@@ -267,7 +268,7 @@ export const ProvinceStatusCard: React.FC<ProvinceStatusCardProps> = ({
       {report && report.metrics && (
         <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-black/5 text-[11px]">
           <span className="px-2 py-0.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700 font-medium">
-            🌊 จุดตรวจวัด: <b>{report.metrics.stationCount}</b> แห่ง
+            🌊 สถานีน้ำ/ฝน: <b>{report.metrics.stationCount}</b> แห่ง
           </span>
           {report.metrics.maxRain24h > 0 && (
             <span className="px-2 py-0.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700 font-medium">
