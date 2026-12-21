@@ -31,7 +31,13 @@ export async function GET() {
         'insights_air4thai',
         async () => {
           const d = await fetchAir4ThaiSummary();
-          return wrapResult(d, d.status, d.source, 'PCD', d.observedAt);
+          return wrapResult(
+            d,
+            d.status,
+            d.source,
+            d.source.includes('Open-Meteo') ? 'Open-Meteo' : 'PCD',
+            d.observedAt
+          );
         },
         { ttlSeconds: 900 }
       ),
