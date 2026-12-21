@@ -1,317 +1,273 @@
-# Thailand Flood Tracker (ระบบติดตามสถานการณ์น้ำและอุทกภัยทั่วประเทศไทย)
+<div align="center">
+  <img src="public/logo.png" alt="Thailand Flood Tracker Logo" width="120" height="120" />
 
-[ภาษาไทย](#ภาษาไทย) | [English](#english)
+  <h1>Thailand Flood Tracker</h1>
+  <p><strong>ระบบติดตามสถานการณ์น้ำและอุทกภัยทั่วประเทศไทย (77 จังหวัด)</strong></p>
+
+  <p>
+    <a href="https://thailand-flood-tracker.vercel.app">
+      <img src="https://img.shields.io/badge/Live%20Demo-thailand--flood--tracker.vercel.app-0284c7?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" />
+    </a>
+    <img src="https://img.shields.io/badge/Next.js-15.5-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" />
+    <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
+    <img src="https://img.shields.io/badge/TypeScript-5.6-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge" alt="License" />
+  </p>
+
+  <p>
+    <a href="#th"><strong>ภาษาไทย</strong></a> &nbsp;|&nbsp; <a href="#en"><strong>English</strong></a>
+  </p>
+</div>
 
 ---
 
-<a id="ภาษาไทย"></a>
+<a id="th"></a>
 ## ภาษาไทย
 
-### เกี่ยวกับโครงการ
-Thailand Flood Tracker เป็นเว็บแอปพลิเคชันสำหรับรวบรวม ประมวลผล และแสดงผลข้อมูลสถานการณ์น้ำ ปริมาณน้ำฝน สภาพเขื่อน จุดเสี่ยงทางหลวง น้ำท่วมผิวจราจร และแผนที่เฝ้าระวังสารพิษปนเปื้อนในแหล่งน้ำทั่วประเทศไทย นำมาจัดแสดงร่วมกันบนแผนที่เชิงโต้ตอบแบบรวมศูนย์ทั้งในโหมด **2D** และ **3D Terrain** เพื่อให้ประชาชนและผู้สนใจสามารถติดตามเฝ้าระวังสถานการณ์น้ำในแต่ละพื้นที่ได้อย่างสะดวก รวดเร็ว และรอบด้านในจุดเดียว
+### เกี่ยวกับโครงการและวัตถุประสงค์
 
-โครงการนี้ริเริ่มพัฒนาขึ้นจากโครงงานระดับประกาศนียบัตรวิชาชีพ (ปวช.) เพื่อแก้ปัญหาข้อมูลด้านทรัพยากรน้ำของภาครัฐที่มักกระจายอยู่ตามเว็บไซต์ของแต่ละหน่วยงานอย่างเป็นเอกเทศ และได้รับการปรับปรุงพัฒนาอย่างต่อเนื่องจนก้าวสู่เวอร์ชัน 2.0 โดยเน้นความเสถียรของระบบ ความโปร่งใสของข้อมูล การแสดงผลแผนที่ 3 มิติ และความสะดวกในการใช้งานบนโทรศัพท์มือถือ
+**Thailand Flood Tracker** เป็นเว็บแอปพลิเคชันสำหรับรวบรวม ประมวลผล และนำเสนอข้อมูลสถานการณ์น้ำทั่วประเทศไทยแบบรวมศูนย์บนแผนที่เชิงโต้ตอบทั้งแบบ **2 มิติ (2D)** และ **3 มิติภูมิประเทศ (3D Terrain)** เพื่อให้คนทั่วไปสามารถเปิดเข้ามาดูได้ทันทีว่า *"ตอนนี้แถวบ้านปลอดภัยไหม ต้องระวังจุดไหน และติดต่อขอความช่วยเหลือได้ที่ไหน"*
 
-เข้าชมเว็บไซต์: [https://thailand-flood-tracker.vercel.app](https://thailand-flood-tracker.vercel.app)
+โครงการนี้เริ่มต้นจากโครงงานระดับประกาศนียบัตรวิชาชีพ (ปวช.) เพื่อแก้ปัญหาที่ข้อมูลด้านน้ำของภาครัฐกระจัดกระจายอยู่คนละเว็บไซต์ และถูกพัฒนาต่อยอดมาสู่ **เวอร์ชัน 2.0** โดยมีวัตถุประสงค์หลัก 4 ข้อ:
+
+1. **รวมข้อมูลไว้ที่เดียว** — เชื่อมโยงข้อมูลระดับน้ำ ฝน เขื่อน เซนเซอร์ถนนใน กทม. เรดาร์ฝน และคุณภาพน้ำ (WQI) จากหลายหน่วยงานมาแสดงผลร่วมกัน
+2. **สื่อสารแบบคนเข้าใจง่าย ไม่ทำให้ตื่นตระหนกเกินจริง** — สรุปสถานการณ์เป็นประโยคภาษาคน แยกแยะระหว่างจุดเสี่ยงเฉพาะจุดกับวิกฤตทั้งจังหวัด และแสดงเวลาแบบไทยที่อ่านง่าย (เช่น *"เมื่อ 5 นาทีที่แล้ว"*)
+3. **โปร่งใสและตรวจสอบได้** — ระบุแหล่งที่มาและระดับความสดใหม่ของข้อมูลอย่างตรงไปตรงมา (`LIVE`, `STALE`, `STATIC`, `UNAVAILABLE`) ไม่ปนข้อมูลจำลองเก่าเข้ากับคำเตือนสด
+4. **ใช้งานสะดวกบนมือถือ** — ออกแบบหน้าจอแบบ Mobile-First มีแถบสรุปด้านล่าง (Bottom Sheet) และปุ่มโทรฉุกเฉิน `1784` / `1669` ที่กดใช้งานได้ทันที
+
+เข้าชมเว็บไซต์จริง: **[https://thailand-flood-tracker.vercel.app](https://thailand-flood-tracker.vercel.app)**
+
+---
+
+### ภาพรวมการทำงานของระบบ (Architecture)
+
+```mermaid
+flowchart LR
+    subgraph Sources["แหล่งข้อมูลเปิด (Open Data)"]
+        TW["สสน. ThaiWater<br/>(น้ำ/ฝน 77 จว.)"]
+        RID["กรมชลประทาน<br/>(เขื่อน 35 แห่ง)"]
+        BMA["สำนักการระบายน้ำ กทม.<br/>(เซนเซอร์ถนน & เรดาร์)"]
+        PCD["กรมควบคุมมลพิษ<br/>(คุณภาพน้ำ WQI)"]
+        WX["Open-Meteo &<br/>RainViewer"]
+    end
+
+    subgraph Backend["Next.js Server API (Vercel sin1)"]
+        AGG["Aggregation &<br/>Failure Isolation<br/>(Promise.allSettled)"]
+        CACHE["In-Memory Cache<br/>(TTL แยกตามแหล่ง)"]
+        RULES["Province Status Engine<br/>(คำนวณเกณฑ์ + สรุปภาษาคน)"]
+    end
+
+    subgraph UI["หน้าเว็บผู้ใช้ (React 19 + Tailwind)"]
+        MAP2D["แผนที่ 2D<br/>(Leaflet + Cluster)"]
+        MAP3D["แผนที่ 3D Terrain<br/>(MapLibre GL)"]
+        WQI["แผนที่คุณภาพน้ำ<br/>(PCD WQI)"]
+        LIST["หน้ารายการ &<br/>การ์ดสรุปจังหวัด"]
+    end
+
+    Sources --> AGG --> CACHE --> RULES
+    RULES --> MAP2D
+    RULES --> MAP3D
+    RULES --> WQI
+    RULES --> LIST
+```
 
 ---
 
 ### ความสามารถหลักของระบบ
 
-1. **แผนที่สถานการณ์น้ำเชิงโต้ตอบ 2D และ 3D Terrain (Interactive 2D/3D Telemetry Map)**
-   - **แผนที่ 2 มิติ (Leaflet & MarkerCluster):** แสดงสถานีโทรมาตรระดับน้ำและปริมาณฝนสะสม 24 ชม. ทั่วประเทศ (77 จังหวัด) พร้อมระบบรวมกลุ่มหมุด (Marker Clustering) เพื่อความลื่นไหลในการแสดงผล
-   - **แผนที่ภูมิประเทศ 3 มิติ (MapLibre GL 3D Terrain):** รองรับการสลับเข้าสู่โหมดแผนที่ 3 มิติ พร้อมซิงก์มุมมอง (Viewport Synchronization) กับแผนที่ 2 มิติ และใช้ WebGL Clustered Pins ที่เกาะติดไปกับระดับความสูงของภูมิประเทศ
-   - **โหมดแผนที่เฝ้าระวังสารพิษปนเปื้อนในน้ำ (Water Toxin Contamination Map):** แผนที่แยกเฉพาะสำหรับติดตามจุดเฝ้าระวังสารพิษปนเปื้อนในแหล่งน้ำ พร้อมตรวจสอบสถานะจาก `/api/water-toxins`
-   - **เซนเซอร์น้ำท่วมผิวจราจร กทม.:** จุดตรวจวัดน้ำท่วมขังบนผิวจราจรในเขตกรุงเทพมหานคร 254 จุด จากสำนักการระบายน้ำ กทม. (แสดงผลเฉพาะเมื่อเลือกพื้นที่กรุงเทพมหานคร) พร้อม API เฉพาะ `/api/bkk-road-flood`
-   - **ข้อมูลเขื่อนและอ่างเก็บน้ำ (RID):** ปริมาณน้ำเก็บกัก ความจุระดับเก็บกักปกติ และอัตราการไหลเข้า-ระบายออก (ล้าน ลบ.ม./วัน) ของอ่างเก็บน้ำ/เขื่อนขนาดใหญ่ 35 แห่งทั่วประเทศ
-   - **เรดาร์ฝน:** แผนที่เรดาร์ตรวจจับกลุ่มฝนแบบเคลื่อนไหวตามช่วงเวลา (RainViewer Radar Time-lapse) และภาพเรดาร์ตรวจจับฝนของ กทม.
-   - **จุดแจ้งเตือนน้ำท่วมทางหลวง (DOH):** แสดงสถานะเส้นทางที่รถยนต์สามารถสัญจรผ่านได้หรือไม่ได้
-
-2. **ประสบการณ์ใช้งานที่ออกแบบสำหรับมือถือและ Command Center UI**
-   - **Command Center Toolbar & Navbar:** แถบนำทางด้านบนแบบลอยตัว (Floating Telemetry Navbar) พร้อมตัวนับสถิติแบบโต้ตอบได้ (Live Metric Pills), แถบเลือกจังหวัด และตัวกรองข้อมูลแบบบรรทัดเดียว (Single-row Filter Bar)
-   - **เมนูตรวจสอบสถานะ API (API & System Health Status):** แสดงสถานะการเชื่อมต่อของ API แต่ละหน่วยงานแบบเรียลไทม์ทั้งบนเดสก์ท็อปและรูปแบบ Bottom Sheet บนมือถือ
-   - **หน้าต่างแดชบอร์ดด้านล่าง (Mobile Dashboard Bottom Sheet):** ปรับระดับได้ 3 ระดับ (ย่อดูสรุปย่อ, เปิดครึ่งจอเพื่อดูรายการสถานี, และขยายเต็มจอ) พร้อมซ่อนปุ่มควบคุมแผนที่อัตโนมัติเมื่อขยายเต็มจอ
-   - รองรับการย่อขยายแผนที่ด้วยสองนิ้ว (Pinch-to-zoom) อย่างเป็นธรรมชาติบนสมาร์ตโฟน
-
-3. **ความต่อเนื่องของระบบและความโปร่งใสของข้อมูล (Resilience & Transparency)**
-   - **การแยกความล้มเหลวอิสระ (Failure Isolation):** เรียกข้อมูลจากแหล่งต่าง ๆ แบบคู่ขนานด้วย `Promise.allSettled` หากมี API แหล่งใดล่มหรือหมดเวลาเชื่อมต่อ จะไม่ส่งผลกระทบต่อแหล่งอื่น
-   - **แคชในหน่วยความจำเซิร์ฟเวอร์ (In-Memory Cache):** กำหนดอายุข้อมูล (TTL) แยกตามความถี่จริงของแต่ละหน่วยงาน (เช่น 180 วินาทีสำหรับ BMA DDS, 300 วินาทีสำหรับ ThaiWater, 3,600 วินาทีสำหรับเขื่อน RID) เพื่อลดภาระของ API ต้นทางและเพิ่มความเร็วในการโหลด
-   - **ป้ายระบุสถานะข้อมูล 4 ระดับ:** ระบุความสดใหม่ของข้อมูลอย่างตรงไปตรงมา ได้แก่ ข้อมูลสด (`LIVE`), ข้อมูลล่าช้า (`STALE`), ข้อมูลโครงสร้างอ้างอิง (`STATIC`) และไม่มีข้อมูลสด (`UNAVAILABLE`)
-   - **ความถูกต้องของข้อมูล:** คัดกรองข้อมูล `STATIC` ออกจากการคำนวณสถานะจังหวัดและตัวนับสด ปิดการแสดงผลข้อมูลจำลองเก่าที่อาจก่อให้เกิดความสับสน และแปลงเวลาตรวจวัดให้อยู่ในเขตเวลาประเทศไทยอย่างถูกต้อง
-
-4. **ศูนย์ประสานงานฉุกเฉินและพยากรณ์อากาศ**
-   - รวมเบอร์โทรศัพท์สายด่วนเหตุฉุกเฉินและสาธารณภัย (ปภ. 1784, กู้ชีพฉุกเฉิน 1669) พร้อมเปิดโทรออกได้ทันที
-   - ตรวจสอบพยากรณ์อากาศล่วงหน้า 7 วัน (อุณหภูมิ, โอกาสฝน, ปริมาณฝน) สำหรับพื้นที่ต่าง ๆ ทั่วประเทศ
+| หมวดหมู่ | รายละเอียด |
+| :--- | :--- |
+| **แผนที่ 2D & 3D Terrain** | แผนที่ 2D ด้วย Leaflet & MarkerCluster สำหรับดู 77 จังหวัดอย่างลื่นไหล สลับเป็นโหมดภูมิประเทศ 3 มิติ (MapLibre GL) โดยซิงก์ตำแหน่งและระดับซูมกันอัตโนมัติ |
+| **เซนเซอร์น้ำท่วมถนน กทม.** | ติดตามจุดตรวจวัดน้ำท่วมขังบนผิวจราจรและอุโมงค์ทางลอดของสำนักการระบายน้ำ กทม. (BMA DDS) พร้อมตัวกรองแยกตามเขต/แขวง |
+| **แผนที่คุณภาพน้ำ (WQI)** | โหมดแยกเฉพาะสำหรับติดตามดัชนีคุณภาพน้ำผิวดินจากกรมควบคุมมลพิษ (PCD) ผ่าน `/api/water-toxins` พร้อมระบบ snapshot สำรอง |
+| **เขื่อนและเรดาร์ฝน** | ดูปริมาณน้ำเก็บกักและอัตราไหลเข้า-ออกของเขื่อนขนาดใหญ่ 35 แห่ง (RID) พร้อมเรดาร์ฝนเคลื่อนไหว (RainViewer) และพยากรณ์อากาศ 7 วัน (Open-Meteo) |
+| **ประสบการณ์แบบเป็นมิตรกับผู้ใช้** | ถอดอีโมจิส่วนเกินออกใช้ไอคอน `lucide-react` และจุดสีที่สงบสบายตา (เก็บอีโมจิไว้เฉพาะหมวดอากาศ), ปัดตัวเลขชั้นแรกให้อ่านง่าย, แสดงเวลาไทยแบบสัมพัทธ์, และป้ายคำเตือนชุดเดียวกันทั้งเว็บ |
+| **ศูนย์ช่วยเหลือฉุกเฉิน** | รวมเบอร์สายด่วน ปภ. `1784` และกู้ชีพ `1669` กดโทรได้ทันที พร้อมแบนเนอร์ย้ำว่าให้ยึดประกาศทางการเป็นหลัก |
 
 ---
 
-### เทคโนโลยีที่ใช้ในการพัฒนา
+### สรุปพัฒนาการล่าสุด (จากระบบข้อมูล → ระบบที่คุยกับคน)
 
-- **แกนหลักของระบบ (Framework & Runtime):** [Next.js](https://nextjs.org/) `15.5.28` (App Router, Server-side API Routes), [React](https://react.dev/) `19.0.0`, [TypeScript](https://www.typescriptlang.org/) `5.6.3`
-- **แผนที่ 2D/3D และข้อมูลเชิงพื้นที่:** [Leaflet](https://leafletjs.com/) `1.9.4`, [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) `1.5.3`, [MapLibre GL](https://maplibre.org/) `6.19.0` (WebGL 3D Terrain & Clustering), GeoJSON
-- **การจัดสไตล์และส่วนติดต่อผู้ใช้ (UI & Styling):** [Tailwind CSS](https://tailwindcss.com/) `3.4.14`, [Lucide React](https://lucide.dev/) `0.453.0`, `clsx`, `tailwind-merge`
-- **การติดตั้งและส่งมอบ (Deployment):** [Vercel](https://vercel.com/) (Edge Network & Serverless Functions ใน Region `sin1` สิงคโปร์)
+ในช่วงการพัฒนาเวอร์ชัน 2.0 เราได้ปรับปรุงทั้งความถูกต้องของข้อมูลและประสบการณ์การใช้งานอย่างต่อเนื่อง:
 
----
-
-### แหล่งข้อมูลและสถานะการเชื่อมต่อ
-
-| แหล่งข้อมูล / หน่วยงาน | ข้อมูลที่นำมาประมวลผล | สถานะในระบบ | การทำงาน |
-|:---|:---|:---:|:---|
-| **สถาบันสารสนเทศทรัพยากรน้ำ (สสน. / ThaiWater)** | โทรมาตรระดับน้ำ (ม.รทก.), % ความจุลำน้ำ, ปริมาณฝน 24 ชม. | **LIVE** | Public Open Data API พร้อมระบบชุดข้อมูลสำรองเมื่อ API ขัดข้อง |
-| **กรมชลประทาน (RID)** | สภาพน้ำในอ่างเก็บน้ำ/เขื่อนขนาดใหญ่ 35 แห่ง, ความจุปกติ, น้ำไหลเข้า-ออก | **LIVE** | Reservoir API พร้อมระบบชุดข้อมูลสำรองเมื่อ API ขัดข้อง |
-| **สำนักการระบายน้ำ กรุงเทพมหานคร (BMA DDS)** | เซนเซอร์ตรวจวัดน้ำท่วมขังบนผิวถนน กทม. 254 จุด และภาพเรดาร์ | **LIVE** | Flood Warning API พร้อม Retry, กรองข้อมูลเก่า และ `/api/bkk-road-flood` |
-| **Open-Meteo** | พยากรณ์อากาศล่วงหน้า 7 วัน (อุณหภูมิ, โอกาสเกิดฝน, ปริมาณฝน) | **LIVE** | Open-Meteo Weather Forecast API |
-| **RainViewer** | ชั้นแผนที่เรดาร์ตรวจจับกลุ่มฝนและเฟรมภาพเคลื่อนไหว | **LIVE** | RainViewer Weather Radar API |
-| **กรมทางหลวง (DOH)** | จุดเฝ้าระวังน้ำท่วมทางหลวงและสถานะการสัญจร | **LIVE / STATIC** | ดึงข้อมูลสดเมื่อกำหนด `DOH_API_URL` (ปิดการแสดงชุดอ้างอิงโดยค่าเริ่มต้น) |
-| **กรมอุตุนิยมวิทยา (TMD)** | ประกาศเตือนภัยสภาพอากาศและพายุ | **LIVE / STATIC** | ดึงข้อมูลสดเมื่อกำหนด `TMD_API_UID` และ `TMD_API_KEY` |
-| **สำนักงานพัฒนาเทคโนโลยีอวกาศและภูมิสารสนเทศ (GISTDA)** | ขอบเขตพื้นที่น้ำท่วมจากดาวเทียม | **LIVE / STATIC** | ดึงข้อมูลสดเมื่อกำหนด `GISTDA_API_KEY` (ปิดการแสดงชุดอ้างอิงโดยค่าเริ่มต้น) |
-| **กรมอุทกศาสตร์ กองทัพเรือ** | ตารางน้ำทำนายและระดับน้ำทะเลหนุนสูงสุด | **STATIC** | ข้อมูลตารางน้ำทำนายรายวันตามรอบน้ำหนุน |
-| **กรมป้องกันและบรรเทาสาธารณภัย (ปภ.)** | ข้อมูลและพิกัดศูนย์พักพิงชั่วคราว | **STATIC** | ข้อมูลทะเบียนศูนย์พักพิงอ้างอิง |
-| **Open Data Thailand (`data.go.th`) & ชุดข้อมูลสารพิษ** | ข้อมูลตรวจสอบชุดข้อมูลคุณภาพน้ำและจุดเฝ้าระวังสารพิษปนเปื้อน | **LIVE / STATIC** | เชื่อมต่อผ่าน `/api/water-toxins` |
+- **ปรับเกณฑ์คำเตือนให้สมจริง (Alert Calibration):** ไม่ตีตราทั้งจังหวัดว่า *"เสี่ยงภัยน้ำท่วมสูง"* หากมีเพียงไม่กี่จุดที่น้ำสูงและยังไม่มีน้ำล้นตลิ่ง/ฝนหนัก/เขื่อนสูง แต่จะแจ้งอย่างตรงไปตรงมาว่า **`เฝ้าระวังเฉพาะจุด (N แห่ง)`**
+- **เพิ่มประโยคสรุปภาษาคน:** การ์ดจังหวัดจะสรุปสถานการณ์ 1–2 บรรทัดก่อนตัวเลขเทคนิค เช่น *"ภาพรวมส่วนใหญ่ยังปกติ แต่มี 7 จุดที่ระดับน้ำสูง ควรติดตามใกล้ชิด"* พร้อมระบุชื่อสถานที่จริงคู่กับรหัสสถานี
+- **แก้ปัญหาข้อมูลขัดแย้งและคำซ้ำ:**
+  - แปลงเวลาตรวจวัดเป็นเขตเวลาไทย (`Asia/Bangkok`) แบบสัมพัทธ์ เช่น `เมื่อ 12 นาทีที่แล้ว (16:00 น.)`
+  - ฝน `0.0 มม.` แสดงเป็น `ไม่มีฝน (0.0 มม.)`
+  - ปรับคำนำหน้าพื้นที่ กทม. เป็น `เขต` / `แขวง` ให้ถูกต้อง
+  - ตัดคำซ้ำเช่น `ลุ่มน้ำลุ่มน้ำ...`, วงเล็บซ้อน และชื่อแหล่งข้อมูลซ้ำ
+  - เพิ่มคำอธิบายสั้น ๆ ใต้ `% ความจุลำน้ำ` เทียบกับส่วนต่างระดับตลิ่ง
+- **ลดความรกทางสายตา (Human-Friendly UI):** เปลี่ยนอีโมจิใน UI ที่ไม่ใช่หมวดอากาศทั้งหมดเป็นไอคอนเส้นบางและจุดสี ใช้ชุดคำเตือน 4 ระดับเดียวกันทั้งเว็บ (`ล้นตลิ่ง / วิกฤต`, `เตือนภัย (น้ำสูง)`, `เฝ้าระวัง`, `ปกติ`)
+- **ปรับปรุง Layout และการสลับหน้า:** แก้ปุ่มควบคุมแผนที่ (`สัญลักษณ์`, `โหมด 3D`) ไม่ให้โดนแถบด้านบนบังบนจอแคบ ป้องกันแท็บ `เจ้าพระยา` โดนข้อความจำนวนจุดทับบนจอ `1440px` และคลิกดูสถานีในหน้ารายการได้โดยไม่สลับกลับไปหน้าแผนที่เอง
 
 ---
 
 ### เกณฑ์ประเมินสถานะรายจังหวัด (Province Status Logic)
 
-ระบบมีกลไกประเมินระดับความเสี่ยงของแต่ละจังหวัดในเบื้องต้นจากข้อมูลโทรมาตรสด (`data_status !== 'STATIC'`) โดยมีลำดับเงื่อนไขดังนี้:
+ระบบคำนวณจากข้อมูลสดเท่านั้น (`data_status !== 'STATIC'`):
 
-1. **ไม่มีข้อมูลสด (UNAVAILABLE):** ไม่พบข้อมูลโทรมาตรระดับน้ำ ปริมาณฝน หรือเขื่อนที่เป็นข้อมูลสด/ล่าช้าในจังหวัดนั้น
-2. **วิกฤต / ล้นตลิ่ง (CRITICAL):** มีสถานีโทรมาตรรายงานน้ำล้นตลิ่ง หรือมีทางหลวงถูกตัดขาดไม่สามารถสัญจรได้
-3. **เสี่ยงภัยสูง (FLOODING):** มีสถานีโทรมาตรรายงานระดับเตือนภัย หรือเขื่อนหลักในพื้นที่กักเก็บน้ำตั้งแต่ 95% ขึ้นไป
-4. **เตือนภัย (WARNING):** มีสถานีโทรมาตรรายงานระดับเฝ้าระวัง หรือเขื่อนหลักในพื้นที่มีปริมาณน้ำตั้งแต่ 85% ขึ้นไป
-5. **เฝ้าระวัง (WATCH):** มีฝนสะสม 24 ชม. สูงสุดตั้งแต่ 35 มม. ขึ้นไป หรือมีรายงานจุดเสี่ยงน้ำท่วมทางหลวง
-6. **ปกติ (NORMAL):** มีข้อมูลตรวจวัดสดและตัวชี้วัดทั้งหมดอยู่ในเกณฑ์ปกติ
+| ระดับสถานะ | ป้ายแสดงผล | เงื่อนไข |
+| :--- | :--- | :--- |
+| `CRITICAL` | **ล้นตลิ่ง / วิกฤต** | มีสถานีน้ำล้นตลิ่ง หรือทางหลวงถูกตัดขาด |
+| `FLOODING` | **เสี่ยงภัยน้ำท่วมสูง** | เขื่อน ≥ 95%, มีจุดเตือนภัย ≥ 2 จุดร่วมกับฝน ≥ 35 มม., หรือมีจุดเตือนภัย ≥ 10 จุด (≥ 20% ของสถานีน้ำ) |
+| `WARNING` | **เฝ้าระวังเฉพาะจุด (N แห่ง)** | ไม่มีล้นตลิ่ง แต่มีสถานีระดับน้ำสูงใกล้ตลิ่ง (≥ 85% หรือระดับ `orange`) |
+| `WATCH` | **เฝ้าระวังระดับน้ำ / เฝ้าระวัง** | มีสถานีเฝ้าระวัง (`yellow`), เขื่อน ≥ 85%, หรือฝนสะสม 24 ชม. ≥ 35 มม. |
+| `NORMAL` | **สถานการณ์ปกติ** | มีข้อมูลสดและทุกตัวชี้วัดอยู่ในเกณฑ์ปกติ |
+| `UNAVAILABLE` / `UNKNOWN` | **ไม่มีข้อมูลสด** | ยังไม่ได้รับข้อมูลโทรมาตรสดจากพื้นที่นั้น |
 
-*หมายเหตุ: ปริมาณน้ำฝนสะสมเพียงอย่างเดียว แม้จะสูงถึงระดับฝนตกหนักมาก (>= 90 มม.) จะปรับสถานะจังหวัดได้สูงสุดเพียงระดับ "เฝ้าระวัง (WATCH)" เท่านั้น การปรับสู่ระดับเตือนภัยหรือวิกฤตจะอิงจากระดับน้ำจริงของสถานีโทรมาตรและเขื่อนเท่านั้น*
+*หมายเหตุ: ฝนสะสมเพียงอย่างเดียว (แม้ ≥ 90 มม.) จะปรับสถานะได้สูงสุดแค่ระดับ "เฝ้าระวัง" การขึ้นเตือนภัยหรือวิกฤตต้องอิงจากระดับน้ำจริงหรือสภาพเขื่อนเท่านั้น*
 
 ---
 
-### การติดตั้งและทดสอบบนเครื่องพัฒนา (Local Setup)
+### แหล่งข้อมูลและ API Routes
 
-#### 1. ความต้องการเบื้องต้น
-- Node.js 18.18 หรือสูงกว่า
-- npm, pnpm หรือ yarn
+| แหล่งข้อมูล | ข้อมูลที่ใช้ | สถานะ | API Endpoint |
+| :--- | :--- | :---: | :--- |
+| **สสน. (ThaiWater / HII)** | ระดับน้ำ (ม.รทก.), % ความจุลำน้ำ, ฝน 24 ชม. | `LIVE` | `/api/nationwide`, `/api/provinces` |
+| **กรมชลประทาน (RID)** | เขื่อน/อ่างเก็บน้ำขนาดใหญ่ 35 แห่ง | `LIVE` | `/api/nationwide` |
+| **สำนักการระบายน้ำ กทม. (BMA DDS)** | เซนเซอร์ถนน/อุโมงค์ทางลอด กทม. & เรดาร์ | `LIVE` | `/api/bkk-road-flood`, `/api/bma/radar` |
+| **กรมควบคุมมลพิษ (PCD)** | ดัชนีคุณภาพน้ำผิวดิน (WQI) | `LIVE / STATIC` | `/api/water-toxins` |
+| **Open-Meteo & RainViewer** | พยากรณ์อากาศ 7 วัน & เรดาร์ฝนเคลื่อนไหว | `LIVE` | เรียกฝั่งบริการสภาพอากาศ |
+| **DOH / TMD / GISTDA** | ทางหลวงน้ำท่วม, เตือนพายุ, พื้นที่น้ำท่วมดาวเทียม | `LIVE / STATIC` | เปิดข้อมูลสดเมื่อตั้งค่า API Key |
+| **กรมอุทกศาสตร์ & ปภ.** | ตารางน้ำทะเลหนุน & ทะเบียนศูนย์พักพิง | `STATIC` | ข้อมูลอ้างอิงทางการ |
 
-#### 2. ขั้นตอนการติดตั้ง
+---
+
+### การติดตั้งและรันบนเครื่องพัฒนา (Local Setup)
+
 ```bash
-# คัดลอกโปรเจกต์
+# 1. คัดลอกโปรเจกต์
 git clone https://github.com/Noobmaster-3443/Thailand-Flood-Tracker.git
 cd Thailand-Flood-Tracker
 
-# ติดตั้งแพ็กเกจ
+# 2. ติดตั้งแพ็กเกจ
 npm install
 
-# เริ่มต้นเซิร์ฟเวอร์สำหรับพัฒนา
+# 3. เริ่มต้นเซิร์ฟเวอร์พัฒนา
 npm run dev
 ```
-เปิดเบราว์เซอร์ไปที่ `http://localhost:3000`
 
-#### 3. คำสั่งเพิ่มเติมสำหรับการตรวจสอบและ Build
+เปิดเบราว์เซอร์ที่ `http://localhost:3000`
+
+คำสั่งเพิ่มเติม:
 ```bash
-npm run build   # สร้างชุดไฟล์ Production
+npm run build   # Build สำหรับ Production
 npm run start   # รัน Production Server
-npm run lint    # ตรวจสอบคุณภาพโค้ดด้วย ESLint
+npm run lint    # ตรวจสอบโค้ดด้วย ESLint
 ```
 
-#### 4. ตัวแปรสภาพแวดล้อม (Environment Variables)
-ระบบถูกออกแบบให้สามารถรันได้ทันทีโดยไม่ต้องตั้งค่า Environment Variables เพิ่มเติม แต่หากมี API Key ของหน่วยงานเฉพาะ สามารถคัดลอก `.env.example` เป็น `.env.local` เพื่อเปิดใช้งานโหมดดึงข้อมูลสดเพิ่มเติม:
-```env
-# กรมอุตุนิยมวิทยา (TMD)
-TMD_API_UID=
-TMD_API_KEY=
-
-# GISTDA
-GISTDA_API_KEY=
-GISTDA_API_URL=https://disaster.gistda.or.th/api/v1/flood/extent
-
-# กรมทางหลวง (DOH)
-DOH_API_URL=
-```
+*(ระบบรันได้ทันทีโดยไม่ต้องใส่ Environment Variables แต่หากมีคีย์ของ TMD / GISTDA / DOH สามารถคัดลอก `.env.example` เป็น `.env.local` เพื่อเปิดดึงข้อมูลสดเพิ่มเติมได้)*
 
 ---
 
-### ข้อจำกัดและข้อควรระวัง (Disclaimer)
+### ข้อจำกัดและสายด่วนฉุกเฉิน
 
-- ข้อมูลทั้งหมดที่นำเสนอในระบบนี้มีวัตถุประสงค์เพื่อการติดตามและเฝ้าระวังสถานการณ์น้ำในเบื้องต้นเท่านั้น
-- เกณฑ์ประเมินสถานะรายจังหวัดเป็นสูตรการคำนวณภายในของโครงการ มิใช่ประกาศแจ้งเตือนภัยอย่างเป็นทางการจากทางราชการ
-- โปรดติดตามและยึดถือประกาศเตือนภัยทางการจากกรมป้องกันและบรรเทาสาธารณภัย (ปภ.), สำนักการระบายน้ำ กทม., กรมอุตุนิยมวิทยา หรือหน่วยงานภาครัฐในพื้นที่เป็นหลัก
-
-**ช่องทางติดต่อเหตุฉุกเฉินและขอความช่วยเหลือ 24 ชั่วโมง:**
-- สายด่วนนิรภัย กรมป้องกันและบรรเทาสาธารณภัย (ปภ.): **1784**
-- สถาบันการแพทย์ฉุกเฉินแห่งชาติ (กู้ชีพ): **1669**
+- ข้อมูลทั้งหมดใช้เพื่อติดตามสถานการณ์เบื้องต้นเท่านั้น **มิใช่ประกาศแจ้งเตือนภัยอย่างเป็นทางการ**
+- โปรดยึดประกาศจาก ปภ., สำนักการระบายน้ำ กทม., กรมอุตุนิยมวิทยา และหน่วยงานในพื้นที่เป็นหลัก
+- **สายด่วนนิรภัย (ปภ.):** `1784` (โทรฟรี 24 ชม.) &nbsp;|&nbsp; **เจ็บป่วยฉุกเฉิน (กู้ชีพ):** `1669`
 
 ---
 
-### เครดิตและคำขอบคุณ (Credits & Attributions)
-
-ขอขอบคุณหน่วยงานและบริการเปิดที่เอื้อเฟื้อข้อมูลและเทคโนโลยีสำหรับโครงการนี้:
-- **สถาบันสารสนเทศทรัพยากรน้ำ (องค์การมหาชน) (สสน. / HII):** ข้อมูลโทรมาตรระดับน้ำและฝนผ่านระบบ [ThaiWater](https://www.thaiwater.net)
-- **กรมชลประทาน (RID):** ข้อมูลสถานการณ์น้ำในเขื่อนและอ่างเก็บน้ำขนาดใหญ่ [RID Reservoir Service](https://app.rid.go.th/reservoir)
-- **สำนักการระบายน้ำ กรุงเทพมหานคร:** ข้อมูลเซนเซอร์ตรวจวัดน้ำท่วมขังบนผิวจราจร [BMA Flood Monitoring](https://floodbangkok.bangkok.go.th)
-- **กรมอุตุนิยมวิทยา (TMD):** ประกาศเตือนภัยสภาพอากาศและพยากรณ์อากาศ [TMD Portal](https://www.tmd.go.th)
-- **สำนักงานพัฒนาเทคโนโลยีอวกาศและภูมิสารสนเทศ (GISTDA):** ข้อมูลขอบเขตพื้นที่น้ำท่วมจากดาวเทียม [GISTDA Disaster](https://disaster.gistda.or.th)
-- **กรมทางหลวง (DOH):** ข้อมูลจุดเตือนภัยน้ำท่วมบนสายทางหลวง [DOH Portal](https://www.doh.go.th)
-- **กรมอุทกศาสตร์ กองทัพเรือ:** ข้อมูลตารางน้ำทำนายและสภาวะน้ำทะเลหนุน [Hydrographic Department](https://www.navy.mi.th/hydro)
-- **กรมป้องกันและบรรเทาสาธารณภัย (ปภ.):** ทะเบียนศูนย์พักพิงชั่วคราวและสายด่วนสาธารณภัย 1784 [DDPM](https://www.disaster.go.th)
-- **Open-Meteo:** บริการข้อมูลพยากรณ์อากาศแบบเปิด [Open-Meteo API](https://open-meteo.com)
-- **RainViewer:** บริการข้อมูลภาพเรดาร์ตรวจจับฝน [RainViewer API](https://www.rainviewer.com)
-- **Leaflet, Leaflet.markercluster & MapLibre GL:** ไลบรารีแผนที่โอเพนซอร์สสำหรับการแสดงผลข้อมูลเชิงพื้นที่ 2D และ 3D
-- **Vercel:** แพลตฟอร์มการประมวลผลบนคลาวด์และการส่งมอบเว็บไซต์
-
----
-
-<a id="english"></a>
+<a id="en"></a>
 ## English
 
-### About the Project
-Thailand Flood Tracker is a full-stack web application designed to collect, process, and visualize nationwide hydrological telemetry, rainfall, dam capacities, road inundation, weather radar, and water toxin contamination monitoring across Thailand on an interactive, centralized **2D and 3D terrain** map. The primary objective is to provide the public and researchers with a reliable, unified vantage point to monitor flood conditions nationwide.
+### About the Project & Objectives
 
-The project originated as a vocational certificate diploma project (Vocational Certificate level / ปวช.) aimed at overcoming the fragmentation of open water data across various government portals. It has since matured into version 2.0 with an emphasis on system resilience, transparent data provenance, WebGL 3D terrain visualization, and a refined mobile-first dashboard experience.
+**Thailand Flood Tracker** is a full-stack web application that aggregates and visualizes hydrological telemetry, rainfall, reservoir storage, Bangkok road inundation, animated rain radar, and surface water quality (WQI) across all **77 provinces of Thailand** on an interactive **2D & 3D terrain** map.
 
-Live Website: [https://thailand-flood-tracker.vercel.app](https://thailand-flood-tracker.vercel.app)
+Originally started as a vocational certificate project (ปวช.) to solve the fragmentation of public water data across government portals, it has evolved into **v2.0** with four core goals:
 
----
+1. **One Unified View** — Bring together water levels, rainfall, dams, BMA road sensors, radar, and water quality into a single map and list experience.
+2. **Human-Friendly & Honest Alerts** — Summarize conditions in plain Thai before showing technical metrics, avoid over-alarming whole provinces for a few localized stations, and show relative local timestamps.
+3. **Resilience & Provenance** — Clearly label every source's freshness (`LIVE`, `STALE`, `STATIC`, `UNAVAILABLE`) and isolate upstream failures with `Promise.allSettled` and per-provider TTL caching.
+4. **Mobile-First Utility** — Built with a 3-state bottom sheet, clean icon-based controls, and one-tap `1784` / `1669` emergency hotlines.
 
-### Core Capabilities
-
-1. **Interactive 2D & 3D Terrain Telemetry Map**
-   - **2D Map (Leaflet & MarkerCluster):** Displays real-time water levels and 24-hour accumulated rainfall from hydrological telemetry stations across all 77 provinces, utilizing marker clustering for fast rendering.
-   - **3D Terrain Map Mode (MapLibre GL):** Supports toggling into a 3D terrain & satellite/OSM view with synchronized viewport state and WebGL clustered pins clamped to terrain elevation.
-   - **Water Toxin Contamination Map Mode:** Dedicated isolated map mode (`ToxinContaminationMap`) backed by `/api/water-toxins` for monitoring water contamination alerts.
-   - **Bangkok Road Flood Sensors:** Monitors 254 road flood sensors in the Bangkok Metropolitan Area provided by BMA DDS (shown specifically when Bangkok is selected), plus a dedicated `/api/bkk-road-flood` endpoint.
-   - **Reservoirs & Dams (RID):** Tracks live volume, normal storage capacity, and inflow/outflow rates (MCM/day) for 35 major reservoirs and dams operated by the Royal Irrigation Department (RID).
-   - **Weather Radar:** Integrated animated rain radar player powered by RainViewer, alongside Bangkok radar scans.
-   - **Highway Alerts (DOH):** Road alerts and flood hazards highlighting passable and impassable routes.
-
-2. **Mobile-First Experience & Command Center UI**
-   - **Command Center Toolbar & Navbar:** Floating telemetry navigation bar paired with interactive live metric pills, a single-row province selector, and type filter bar.
-   - **API & System Health Status Menu:** Real-time upstream API status popover on desktop and bottom sheet on mobile (`ApiStatusMenu`).
-   - **Mobile Dashboard Bottom Sheet:** Multi-stage bottom sheet with three snap states (collapsed peek summary, half-screen list view, and expanded view) that automatically hides overlapping map controls when fully expanded.
-   - Native pinch-to-zoom support optimized for handheld touch devices.
-
-3. **Resilience & Data Provenance**
-   - **Failure Isolation:** Every upstream provider is fetched in parallel via `Promise.allSettled`. If one agency's endpoint times out or fails, the rest of the application continues to operate uninterrupted.
-   - **Server-Side In-Memory Caching:** Distinct Time-to-Live (TTL) policies tailored to each data source's refresh cycle (180s for BMA DDS, 300s for ThaiWater, 3,600s for RID dams and GISTDA extents).
-   - **4-Level Data Status:** Plainly displays data freshness for every station and layer: `LIVE`, `STALE`, `STATIC` (reference fallback), or `UNAVAILABLE`.
-   - **Data Integrity:** Excludes `STATIC` records from active provincial status counts, disables legacy static mock overlays by default, and normalizes upstream timestamps to Bangkok time (`Asia/Bangkok`).
-
-4. **Emergency & Weather Tools**
-   - Quick-dial access to official 24/7 disaster hotlines (DDPM 1784, EMS 1669) alongside evacuation shelter information.
-   - 7-day local meteorological forecasts (temperature, precipitation probability, and rainfall amount) powered by Open-Meteo.
+Live Website: **[https://thailand-flood-tracker.vercel.app](https://thailand-flood-tracker.vercel.app)**
 
 ---
 
-### Tech Stack
+### System Architecture
 
-- **Framework & Core:** [Next.js](https://nextjs.org/) `15.5.28` (App Router, API Routes), [React](https://react.dev/) `19.0.0`, [TypeScript](https://www.typescriptlang.org/) `5.6.3`
-- **Mapping & Geospatial (2D & 3D):** [Leaflet](https://leafletjs.com/) `1.9.4`, [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) `1.5.3`, [MapLibre GL](https://maplibre.org/) `6.19.0`, GeoJSON
-- **UI & Styling:** [Tailwind CSS](https://tailwindcss.com/) `3.4.14`, [Lucide React](https://lucide.dev/) `0.453.0`, `clsx`, `tailwind-merge`
-- **Hosting & Infrastructure:** [Vercel](https://vercel.com/) (Edge Network & Serverless Functions configured in `sin1` Singapore region)
+```mermaid
+flowchart LR
+    subgraph Sources["Open Data Providers"]
+        TW["HII ThaiWater<br/>(77 Provinces)"]
+        RID["RID<br/>(35 Major Dams)"]
+        BMA["BMA DDS<br/>(Road Sensors & Radar)"]
+        PCD["PCD<br/>(Water Quality WQI)"]
+        WX["Open-Meteo &<br/>RainViewer"]
+    end
+
+    subgraph Backend["Next.js Server API (Vercel sin1)"]
+        AGG["Parallel Fetch &<br/>Failure Isolation"]
+        CACHE["In-Memory Cache<br/>(Per-Provider TTL)"]
+        RULES["Province Status Engine<br/>(Calibrated Rules & Copy)"]
+    end
+
+    subgraph UI["Client UI (React 19 + Tailwind)"]
+        MAP2D["2D Map<br/>(Leaflet + Cluster)"]
+        MAP3D["3D Terrain Map<br/>(MapLibre GL)"]
+        WQI["Water Quality Map<br/>(PCD WQI)"]
+        LIST["Feed List &<br/>Province Card"]
+    end
+
+    Sources --> AGG --> CACHE --> RULES
+    RULES --> MAP2D
+    RULES --> MAP3D
+    RULES --> WQI
+    RULES --> LIST
+```
 
 ---
 
-### Data Sources & Operating Status
+### Core Features
 
-| Provider / Agency | Ingested Data | Status | Implementation Details |
-|:---|:---|:---:|:---|
-| **Hydro and Agro Informatics Institute (HII / ThaiWater)** | River telemetry (m MSL), % river capacity, 24h rainfall | **LIVE** | Public Open Data API with reference fallback |
-| **Royal Irrigation Department (RID)** | 35 major reservoirs, normal storage capacity, inflow/outflow (MCM/day) | **LIVE** | RID Reservoir API with reference fallback |
-| **Bangkok Drainage and Sewerage Dept (BMA DDS)** | 254 road flood depth sensors and radar imagery | **LIVE** | BMA Flood Warning API with retry, staleness filter & `/api/bkk-road-flood` |
-| **Open-Meteo** | 7-day weather forecast (temperature, rain prob, precipitation) | **LIVE** | Open-Meteo Weather Forecast API |
-| **RainViewer** | Live precipitation radar tiles and time-series frames | **LIVE** | RainViewer Weather Radar API |
-| **Department of Highways (DOH)** | Highway flood alerts and vehicle passability | **LIVE / STATIC** | Live via `DOH_API_URL` (static fallback hidden by default) |
-| **Thai Meteorological Department (TMD)** | Weather warnings and storm advisories | **LIVE / STATIC** | Live via `TMD_API_UID` and `TMD_API_KEY` |
-| **GISTDA** | Satellite flood extent boundaries | **LIVE / STATIC** | Live via `GISTDA_API_KEY` (static fallback hidden by default) |
-| **Hydrographic Department, Royal Thai Navy** | Daily tidal predictions and high tide levels | **STATIC** | Official daily tidal prediction tables |
-| **Department of Disaster Prevention and Mitigation (DDPM)** | Evacuation shelter registry | **STATIC** | Official shelter registry database |
-| **Open Data Thailand (`data.go.th`) & Toxin Dataset** | Water quality dataset check & toxin contamination points | **LIVE / STATIC** | Served via `/api/water-toxins` |
+- **Interactive 2D & 3D Terrain Maps:** Leaflet + MarkerCluster for fast nationwide browsing, with synchronized MapLibre GL 3D terrain toggle.
+- **Bangkok Road Flood Telemetry:** Real-time monitoring of BMA DDS road and underpass flood sensors with district-level filtering.
+- **Surface Water Quality Map (WQI):** Dedicated map view powered by Pollution Control Department (PCD) data via `/api/water-toxins` with resilient snapshot fallback.
+- **Dams, Radar & Forecasts:** 35 major RID reservoirs, RainViewer animated radar playback, and 7-day Open-Meteo forecasts.
+- **Calm, Human-Centered UI:** Non-weather emojis replaced with crisp `lucide-react` icons and color dots (weather emojis intentionally retained), rounded first-glance metrics, relative Bangkok timestamps, and consistent 4-tier wording across every view.
+- **Emergency Access:** One-tap `1784` (DDPM) and `1669` (EMS) hotline actions with clear preliminary-monitoring disclaimers.
 
 ---
 
-### Province Status Calculation Logic
+### Recent Development Highlights (v2.0 Clarity & UX Pass)
 
-To offer an immediate nationwide overview, the system evaluates provincial flood risk strictly from non-`STATIC` observations (`data_status !== 'STATIC'`) using the following priority rules:
-
-1. **UNAVAILABLE:** No live or stale telemetry, rainfall, or dam observations are available for the province.
-2. **CRITICAL:** Telemetry stations report water overflowing riverbanks (`overflowStations > 0`) or major highway segments are impassable (`impassableHighways > 0`).
-3. **FLOODING:** Telemetry stations trigger flood warning levels (`warningStations > 0`) or major reservoirs reach or exceed 95% storage capacity.
-4. **WARNING:** Telemetry stations report watch levels (`watchStations > 0`) or reservoirs reach or exceed 85% storage capacity.
-5. **WATCH:** Maximum 24h rainfall reaches or exceeds 35 mm, or flooded highway locations are reported within the province.
-6. **NORMAL:** Live indicators are present and remain within baseline thresholds.
-
-*Note: Rainfall volume alone—even extreme rainfall (>= 90 mm)—can elevate a province only up to "WATCH" status. Higher warning tiers require verified physical sensor triggers from river stations or reservoirs.*
+- **Localized Alert Calibration:** Prevents an entire province from showing *"High Flood Risk"* when only a few stations are elevated with zero bank overflow; now surfaces **`เฝ้าระวังเฉพาะจุด (N แห่ง)`** (localized watch) until broader thresholds are met.
+- **Plain-Language Province Summaries:** Added concise human-readable `summaryTh` sentences and real station names alongside codes.
+- **Consistency & Data Hygiene:** Fixed UTC-to-Bangkok relative timestamps (`formatRelativeBangkokTime`), changed `0.0 mm` rain label from *"light rain"* to *"no rain"*, normalized Bangkok prefixes (`เขต` / `แขวง`), removed duplicate basin/agency text, and clarified river capacity percentages relative to bank height.
+- **Unified Visual Language:** Replaced cluttered emojis across navigation, filters, cards, drawers, and map legends/popups with consistent icons and a single 4-tier severity vocabulary (`red`, `orange`, `yellow`, `green`).
+- **Layout Polish:** Fixed compact-viewport map control overlap, prevented `1440px` filter bar clipping, and kept List view active when opening station details.
 
 ---
 
 ### Local Development Setup
 
-#### Prerequisites
-- Node.js 18.18+
-- npm, pnpm, or yarn
-
-#### Installation Steps
 ```bash
-# Clone the repository
 git clone https://github.com/Noobmaster-3443/Thailand-Flood-Tracker.git
 cd Thailand-Flood-Tracker
-
-# Install dependencies
 npm install
-
-# Run the local development server
 npm run dev
 ```
-Open `http://localhost:3000` in your web browser.
 
-#### Build & Verification Commands
+Visit `http://localhost:3000`.
+
 ```bash
-npm run build   # Build production bundle
+npm run build   # Production build
 npm run start   # Start production server
-npm run lint    # Run ESLint checks
+npm run lint    # ESLint check
 ```
 
-#### Optional Environment Variables
-The application runs out of the box with open APIs and resilience fallbacks. If you hold official developer credentials, copy `.env.example` to `.env.local`:
-```env
-# Thai Meteorological Department (TMD)
-TMD_API_UID=
-TMD_API_KEY=
-
-# GISTDA
-GISTDA_API_KEY=
-GISTDA_API_URL=https://disaster.gistda.or.th/api/v1/flood/extent
-
-# Department of Highways (DOH)
-DOH_API_URL=
-```
+Optional environment variables (`TMD_API_UID`, `TMD_API_KEY`, `GISTDA_API_KEY`, `GISTDA_API_URL`, `DOH_API_URL`) can be configured in `.env.local` using `.env.example` as a template.
 
 ---
 
-### Disclaimer & Emergency Contacts
+### Tech Stack & Credits
 
-- All data presented in this system is intended solely for situational awareness and preliminary flood monitoring.
-- The provincial risk classification is computed algorithmically by this project and does not constitute an official government alert.
-- Always consult and adhere to official advisories from the Department of Disaster Prevention and Mitigation (DDPM), BMA Drainage Department, and the Thai Meteorological Department.
+- **Core:** Next.js `15.5.28`, React `19.0.0`, TypeScript `5.6.3`, Tailwind CSS `3.4.14`, Lucide React `0.453.0`
+- **Maps:** Leaflet `1.9.4`, Leaflet.markercluster `1.5.3`, MapLibre GL `6.19.0`
+- **Hosting:** Vercel (`sin1` Singapore region)
+- **Data Credits:** [ThaiWater (HII)](https://www.thaiwater.net), [RID](https://app.rid.go.th/reservoir), [BMA DDS](https://floodbangkok.bangkok.go.th), [PCD](https://www.pcd.go.th), [TMD](https://www.tmd.go.th), [GISTDA](https://disaster.gistda.or.th), [DOH](https://www.doh.go.th), [Royal Thai Navy Hydrographic Dept.](https://www.navy.mi.th/hydro), [DDPM](https://www.disaster.go.th), [Open-Meteo](https://open-meteo.com), and [RainViewer](https://www.rainviewer.com).
 
-**24/7 Emergency Numbers in Thailand:**
-- Department of Disaster Prevention and Mitigation (DDPM hotline): **1784**
-- Emergency Medical Services (EMS Ambulance): **1669**
-
----
-
-### Credits & Attributions
-
-We express our gratitude to the agencies and open data initiatives that make this project possible:
-- **Hydro and Agro Informatics Institute (Public Organization) - HII / ThaiWater:** Hydrological telemetry and rainfall measurements via [ThaiWater](https://www.thaiwater.net).
-- **Royal Irrigation Department (RID):** Major dam and reservoir capacity metrics via [RID Reservoir Service](https://app.rid.go.th/reservoir).
-- **Bangkok Metropolitan Administration (BMA DDS):** Road surface flood sensor data via [BMA Flood Monitoring](https://floodbangkok.bangkok.go.th).
-- **Thai Meteorological Department (TMD):** Severe weather alerts and advisories via [TMD Portal](https://www.tmd.go.th).
-- **Geo-Informatics and Space Technology Development Agency (GISTDA):** Satellite flood extent mapping via [GISTDA Disaster](https://disaster.gistda.or.th).
-- **Department of Highways (DOH):** Road hazard and traffic passability data via [DOH Portal](https://www.doh.go.th).
-- **Hydrographic Department, Royal Thai Navy:** Tidal forecast tables and coastal observation data via [Hydrographic Department](https://www.navy.mi.th/hydro).
-- **Department of Disaster Prevention and Mitigation (DDPM):** Shelter directory and 24/7 emergency dispatch service via [DDPM](https://www.disaster.go.th).
-- **Open-Meteo:** Open-access meteorological forecast API via [Open-Meteo](https://open-meteo.com).
-- **RainViewer:** Weather radar tile services via [RainViewer API](https://www.rainviewer.com).
-- **Leaflet, Leaflet.markercluster & MapLibre GL:** Open-source 2D and 3D geospatial mapping libraries.
-- **Vercel:** Cloud hosting and serverless edge infrastructure.
+> **Disclaimer:** This project is for preliminary situational awareness only and is **not** an official government warning system. In emergencies in Thailand, call **1784** (DDPM) or **1669** (EMS).
