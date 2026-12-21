@@ -87,6 +87,10 @@ export default function HomePage() {
     searchQuery: '',
   });
 
+  // Helper to strip district prefixes (เขต / อำเภอ / อ.) for consistent matching & deduplication
+  const normalizeDistrictName = (name: string) =>
+    name.replace(/^(เขต|อำเภอ|อ\.)\s*/, '').trim();
+
   // Calculate available districts for the selected province
   const availableDistricts = useMemo(() => {
     if (filter.province && filter.province !== 'all') {
@@ -95,12 +99,19 @@ export default function HomePage() {
       );
       const districtSet = new Set<string>();
       provStations.forEach((s) => {
-        if (s.district) districtSet.add(s.district);
+        if (!s.district) return;
+        const norm = normalizeDistrictName(s.district);
+        if (!norm) return;
+        if (filter.province === 'bangkok' && norm !== 'กรุงเทพมหานคร') {
+          districtSet.add(`เขต${norm}`);
+        } else {
+          districtSet.add(s.district.trim());
+        }
       });
       if (filter.province === 'prachinburi') {
         PRACHINBURI_DISTRICTS.forEach((d) => districtSet.add(d.name_th));
       }
-      return Array.from(districtSet).sort();
+      return Array.from(districtSet).sort((a, b) => a.localeCompare(b, 'th'));
     }
     return [];
   }, [stations, filter.province]);
@@ -271,8 +282,8 @@ export default function HomePage() {
             return false;
           }
         } else {
-          const normSta = sta.district.replace(/^อ\./, '').trim();
-          const normFilter = filter.district.replace(/^อ\./, '').trim();
+          const normSta = normalizeDistrictName(sta.district);
+          const normFilter = normalizeDistrictName(filter.district);
           if (normSta !== normFilter) return false;
         }
       }
@@ -301,8 +312,9 @@ export default function HomePage() {
     }
     return bmaRoadSensors.filter((s) => {
       if (filter.district !== 'all') {
-        const normDist = filter.district.replace(/^เขต/, '').trim();
-        if (s.district !== normDist && !s.district.includes(normDist)) return false;
+        const normDist = normalizeDistrictName(filter.district);
+        const normSensorDist = normalizeDistrictName(s.district);
+        if (normSensorDist !== normDist && !normSensorDist.includes(normDist)) return false;
       }
       if (filter.searchQuery.trim() !== '') {
         const q = filter.searchQuery.toLowerCase();
