@@ -76,6 +76,16 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
 
   const activeProvince = filter.province || 'all';
   const currentProvinceObj = THAILAND_PROVINCES.find((p) => p.id === activeProvince);
+  const isBangkok = activeProvince === 'bangkok';
+
+  const formatDistrictOptionLabel = (district: string) => {
+    const trimmed = district.trim();
+    if (isBangkok) {
+      if (trimmed.startsWith('เขต') || trimmed === 'กรุงเทพมหานคร') return trimmed;
+      return `เขต${trimmed.replace(/^(อำเภอ|อ\.)\s*/, '').trim()}`;
+    }
+    return trimmed.startsWith('อ.') || trimmed.startsWith('เขต') ? trimmed : `อ.${trimmed}`;
+  };
 
   const severityOptions: { value: SeverityLevel | 'all'; label: string; dotColor: string }[] = [
     { value: 'all', label: 'ทั้งหมด', dotColor: 'bg-slate-400' },
@@ -199,11 +209,11 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 onChange={(e) => onFilterChange({ ...filter, district: e.target.value })}
                 className="px-2.5 sm:px-3 py-1.5 bg-white hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700 border border-slate-200 outline-none cursor-pointer transition-colors max-w-[150px] xl:max-w-[180px] truncate"
               >
-                <option value="all">ทุกอำเภอ ({currentProvinceObj?.name_th || 'จังหวัดนี้'})</option>
+                <option value="all">{isBangkok ? 'ทุกเขต' : 'ทุกอำเภอ'} ({currentProvinceObj?.name_th || 'จังหวัดนี้'})</option>
                 {availableDistricts && availableDistricts.length > 0 ? (
                   availableDistricts.map((d) => (
                     <option key={d} value={d}>
-                      {d.startsWith('อ.') || d.startsWith('เขต') ? d : `อ.${d}`}
+                      {formatDistrictOptionLabel(d)}
                     </option>
                   ))
                 ) : activeProvince === 'prachinburi' ? (
@@ -462,11 +472,11 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 onChange={(e) => onFilterChange({ ...filter, district: e.target.value })}
                 className="w-full px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-semibold text-slate-700 border border-slate-200 outline-none"
               >
-                <option value="all">📍 ทุกอำเภอ ({currentProvinceObj?.name_th || 'จังหวัดนี้'})</option>
+                <option value="all">📍 {isBangkok ? 'ทุกเขต' : 'ทุกอำเภอ'} ({currentProvinceObj?.name_th || 'จังหวัดนี้'})</option>
                 {availableDistricts && availableDistricts.length > 0 ? (
                   availableDistricts.map((d) => (
                     <option key={d} value={d}>
-                      {d.startsWith('อ.') || d.startsWith('เขต') ? d : `อ.${d}`}
+                      {formatDistrictOptionLabel(d)}
                     </option>
                   ))
                 ) : activeProvince === 'prachinburi' ? (
