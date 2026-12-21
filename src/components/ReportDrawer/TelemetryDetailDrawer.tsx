@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { formatBangkokDateTime } from '@/lib/format/bangkok-time';
+import { formatBangkokDateTime, formatRelativeBangkokTime } from '@/lib/format/bangkok-time';
 import {
   X,
   MapPin,
@@ -52,35 +52,31 @@ interface TelemetryDetailDrawerProps {
 
 const severityConfig: Record<
   SeverityLevel,
-  { label: string; bg: string; text: string; border: string; icon: string }
+  { label: string; bg: string; text: string; border: string }
 > = {
   red: {
-    label: 'วิกฤต / น้ำล้นตลิ่ง',
+    label: 'ล้นตลิ่ง / วิกฤต',
     bg: 'bg-red-500',
     text: 'text-red-700',
     border: 'border-red-200',
-    icon: '🚨',
   },
   orange: {
-    label: 'เตือนภัย / จ่อล้นตลิ่ง',
+    label: 'เตือนภัย (น้ำสูง)',
     bg: 'bg-orange-500',
     text: 'text-orange-700',
     border: 'border-orange-200',
-    icon: '🌊',
   },
   yellow: {
-    label: 'เฝ้าระวังระดับน้ำ',
+    label: 'เฝ้าระวัง',
     bg: 'bg-amber-400',
     text: 'text-amber-800',
     border: 'border-amber-200',
-    icon: '⚠️',
   },
   green: {
-    label: 'ระดับน้ำปกติ',
+    label: 'ปกติ',
     bg: 'bg-emerald-500',
     text: 'text-emerald-700',
     border: 'border-emerald-200',
-    icon: '✅',
   },
 };
 
@@ -151,7 +147,7 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
               <div>
                 <div className="text-xs font-bold text-blue-950 flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-                  <span>ข้อมูลเปิดทางการ (Official Telemetry)</span>
+                  <span>ข้อมูลเปิดทางการ</span>
                 </div>
                 <div className="text-[11px] text-blue-700">{station.source_name_th}</div>
               </div>
@@ -260,7 +256,7 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
                   {station.rain_24h_mm ?? 0} <span className="text-xs font-normal text-slate-600">มม.</span>
                 </span>
                 <span className="text-[11px] text-slate-500 mt-1 block">
-                  {station.rain_24h_mm && station.rain_24h_mm >= 90 ? '⚠️ เกณฑ์ฝนหนักมาก' : 'เกณฑ์ฝนปานกลาง'}
+                  {station.rain_24h_mm && station.rain_24h_mm >= 90 ? 'เกณฑ์ฝนหนักมาก' : station.rain_24h_mm && station.rain_24h_mm >= 35 ? 'เกณฑ์ฝนหนัก' : station.rain_24h_mm && station.rain_24h_mm >= 10 ? 'เกณฑ์ฝนปานกลาง' : (station.rain_24h_mm ?? 0) === 0 ? 'ไม่มีฝน' : 'เกณฑ์ฝนเล็กน้อย'}
                 </span>
               </div>
 
@@ -289,7 +285,7 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3 text-slate-400" />
                 {station.data_status === 'LIVE' && station.observed_at ? (
-                  <span>เวลาตรวจวัดจริง: <b>{new Date(station.observed_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' })} น.</b></span>
+                  <span>ตรวจวัดล่าสุด: <b>{formatRelativeBangkokTime(station.observed_at) || ''}</b></span>
                 ) : (
                   <span>สถานะข้อมูล: <b>ตำแหน่งอ้างอิง (ยังไม่มีข้อมูลสด)</b></span>
                 )}
@@ -340,7 +336,7 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
               <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold text-white ${
                 isImpassable ? 'bg-red-600' : 'bg-amber-500'
               }`}>
-                {isImpassable ? '⛔ รถเล็กผ่านไม่ได้' : '⚠️ ระวังน้ำท่วมผิวทาง'}
+                {isImpassable ? 'รถเล็กผ่านไม่ได้' : 'ระวังน้ำท่วมผิวทาง'}
               </span>
             </div>
             <h3 className="font-bold text-base sm:text-lg text-slate-900 leading-snug">
@@ -677,7 +673,7 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
                 <span>จุดพักพิง & ศูนย์อพยพ ปภ.</span>
               </span>
               <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white">
-                {activeShelter.status === 'open' ? '✓ เปิดรองรับ' : 'ใกล้เต็ม'}
+                {activeShelter.status === 'open' ? 'เปิดรองรับ' : 'ใกล้เต็ม'}
               </span>
             </div>
             <h3 className="font-bold text-base sm:text-lg text-slate-900 leading-snug">
@@ -722,7 +718,7 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
             }`}>
               <Stethoscope className="w-4 h-4 mx-auto mb-1" />
               <span className="font-semibold block text-[11px]">หน่วยพยาบาล</span>
-              <span className="text-[10px]">{activeShelter.has_medical ? '✓ พร้อม' : '-'}</span>
+              <span className="text-[10px]">{activeShelter.has_medical ? 'พร้อม' : '-'}</span>
             </div>
 
             <div className={`p-2.5 rounded-xl border ${
@@ -730,7 +726,7 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
             }`}>
               <Utensils className="w-4 h-4 mx-auto mb-1" />
               <span className="font-semibold block text-[11px]">โรงครัว/อาหาร</span>
-              <span className="text-[10px]">{activeShelter.has_food_kitchen ? '✓ พร้อม' : '-'}</span>
+              <span className="text-[10px]">{activeShelter.has_food_kitchen ? 'พร้อม' : '-'}</span>
             </div>
 
             <div className={`p-2.5 rounded-xl border ${
@@ -738,7 +734,7 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
             }`}>
               <Car className="w-4 h-4 mx-auto mb-1" />
               <span className="font-semibold block text-[11px]">ที่จอดรถหนีน้ำ</span>
-              <span className="text-[10px]">{activeShelter.has_car_parking ? '✓ มีพื้นที่' : '-'}</span>
+              <span className="text-[10px]">{activeShelter.has_car_parking ? 'มีพื้นที่' : '-'}</span>
             </div>
           </div>
 

@@ -43,19 +43,22 @@ export function calculateProvinceStatus(input: StatusInput): ProvinceStatusRepor
   );
   const watchStations = activeProvStations.filter((s) => s.severity === 'yellow');
 
-  const formatStationCodesSummary = (list: TelemetryStation[]) => {
-    const shown = list.map((s) => s.station_code).slice(0, 3).join(', ');
+  const formatStationNamesSummary = (list: TelemetryStation[]) => {
+    const shown = list
+      .map((s) => (s.name_th ? `${s.name_th} (${s.station_code})` : s.station_code))
+      .slice(0, 3)
+      .join(', ');
     const remaining = list.length - 3;
     return remaining > 0 ? `${shown} และอีก ${remaining} จุด` : shown;
   };
 
   if (overflowStations.length > 0) {
     evidence.push(
-      `ระดับน้ำล้นตลิ่งวิกฤต ${overflowStations.length} สถานี (${formatStationCodesSummary(overflowStations)})`
+      `ระดับน้ำล้นตลิ่ง ${overflowStations.length} สถานี: ${formatStationNamesSummary(overflowStations)}`
     );
   } else if (warningStations.length > 0) {
     evidence.push(
-      `ระดับน้ำจ่อล้นตลิ่ง/เฝ้าระวังสูง ${warningStations.length} จุด (${formatStationCodesSummary(warningStations)})`
+      `ระดับน้ำสูงใกล้ตลิ่ง ${warningStations.length} จุด: ${formatStationNamesSummary(warningStations)}`
     );
   }
 
@@ -162,6 +165,25 @@ export function calculateProvinceStatus(input: StatusInput): ProvinceStatusRepor
     evidence.push('ระดับน้ำและปริมาณฝนสะสมทุกจุดอยู่ในเกณฑ์ปกติ');
   }
 
+  // 6. Plain-language human summary sentence
+  let summaryTh = `ตอนนี้ภาพรวม${province.name_th}ยังปกติ ไม่มีจุดล้นตลิ่ง`;
+  if (status === 'UNAVAILABLE') {
+    summaryTh = `ยังไม่ได้รับข้อมูลตรวจวัดสดจากพื้นที่${province.name_th}ในขณะนี้`;
+  } else if (status === 'UNKNOWN') {
+    summaryTh = `ยังไม่มีจุดตรวจวัดระดับน้ำใน${province.name_th}`;
+  } else if (status === 'CRITICAL') {
+    summaryTh =
+      overflowStations.length > 0
+        ? `พบระดับน้ำล้นตลิ่ง ${overflowStations.length} สถานี ควรติดตามประกาศทางการและเลี่ยงจุดน้ำท่วม`
+        : `พบเส้นทางสัญจรถูกตัดขาด ${impassableHighways.length} จุด โปรดวางแผนเลี่ยงเส้นทาง`;
+  } else if (status === 'FLOODING') {
+    summaryTh = `พบความเสี่ยงน้ำท่วมหลายจุดในพื้นที่ แนะนำติดตามระดับน้ำและประกาศทางการใกล้ชิด`;
+  } else if (status === 'WARNING') {
+    summaryTh = `ภาพรวมส่วนใหญ่ยังปกติ แต่มี ${warningStations.length} จุดที่ระดับน้ำสูง ควรติดตามใกล้ชิด`;
+  } else if (status === 'WATCH') {
+    summaryTh = `ภาพรวมยังปกติ มีบางจุดหรือปริมาณฝนที่ควรจับตาเป็นระยะ`;
+  }
+
   return {
     provinceId: province.id,
     provinceCode: province.code,
@@ -171,6 +193,7 @@ export function calculateProvinceStatus(input: StatusInput): ProvinceStatusRepor
     regionTh: province.region_th,
     status,
     statusLabelTh,
+    summaryTh,
     dataFreshness,
     evidence,
     metrics: {

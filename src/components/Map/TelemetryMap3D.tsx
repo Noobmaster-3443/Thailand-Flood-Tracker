@@ -428,8 +428,8 @@ export const TelemetryMap3D: React.FC<TelemetryMap3DProps> = ({
             </span>
           </div>
           <div class="text-xs text-slate-600 space-y-1 mb-2">
-            <div>📍 ${props.district}, ${props.province}</div>
-            ${props.river ? `<div>🌊 ${isBma ? 'ตำแหน่ง' : 'ลำน้ำ'}: ${props.river}</div>` : ''}
+            <div>พื้นที่: ${props.district}, ${props.province}</div>
+            ${props.river ? `<div>${isBma ? 'ตำแหน่ง' : 'ลำน้ำ'}: ${props.river}</div>` : ''}
             <div class="font-semibold text-slate-900 mt-1">
               ระดับน้ำ: <span class="font-bold text-sm" style="color: ${props.color}">${props.waterLevel}</span>
             </div>

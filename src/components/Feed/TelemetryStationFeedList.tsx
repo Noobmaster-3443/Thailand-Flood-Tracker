@@ -16,6 +16,9 @@ import {
   Gauge,
   Home,
   PhoneCall,
+  Check,
+  Sunrise,
+  Moon,
 } from 'lucide-react';
 import { 
   TelemetryStation, 
@@ -56,13 +59,13 @@ const severityConfig: Record<
   { label: string; badgeBg: string; text: string; dot: string }
 > = {
   red: {
-    label: 'วิกฤต/ล้นตลิ่ง',
+    label: 'ล้นตลิ่ง / วิกฤต',
     badgeBg: 'bg-red-50 text-red-700 border-red-200',
     text: 'text-red-700',
     dot: 'bg-red-500',
   },
   orange: {
-    label: 'เตือนภัย/จ่อล้น',
+    label: 'เตือนภัย (น้ำสูง)',
     badgeBg: 'bg-orange-50 text-orange-700 border-orange-200',
     text: 'text-orange-700',
     dot: 'bg-orange-500',
@@ -74,7 +77,7 @@ const severityConfig: Record<
     dot: 'bg-amber-400',
   },
   green: {
-    label: 'ระดับน้ำปกติ',
+    label: 'ปกติ',
     badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     text: 'text-emerald-700',
     dot: 'bg-emerald-500',
@@ -134,8 +137,8 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
                 {highTide.warning_detail}
               </p>
               <div className="flex items-center gap-4 text-xs font-semibold text-cyan-300 pt-1">
-                <span>🌅 เช้า: +{highTide.morning_peak_m_msl} ม. ({highTide.morning_peak_time})</span>
-                <span>🌙 ค่ำ: +{highTide.evening_peak_m_msl} ม. ({highTide.evening_peak_time})</span>
+                <span className="inline-flex items-center gap-1"><Sunrise className="w-3.5 h-3.5" /> เช้า: +{highTide.morning_peak_m_msl} ม. ({highTide.morning_peak_time})</span>
+                <span className="inline-flex items-center gap-1"><Moon className="w-3.5 h-3.5" /> ค่ำ: +{highTide.evening_peak_m_msl} ม. ({highTide.evening_peak_time})</span>
               </div>
             </div>
             <ChevronRight className="w-5 h-5 text-cyan-300 flex-shrink-0 self-center" />
@@ -277,7 +280,7 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         !alert.passable ? 'bg-red-600 text-white' : 'bg-amber-500 text-white'
                       }`}>
-                        {!alert.passable ? '⛔ รถเล็กผ่านไม่ได้' : '⚠️ ระวังน้ำท่วมทาง'}
+                        {!alert.passable ? 'รถเล็กผ่านไม่ได้' : 'ระวังน้ำท่วมทาง'}
                       </span>
                     </div>
                     <h4 className="text-sm font-bold text-slate-900 truncate">
@@ -352,7 +355,7 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="text-[10px] font-semibold text-amber-700">
-                              {sensor.type === 'tunnel' ? '🚇 อุโมงค์ทางลอด' : '🛣️ ผิวจราจร'} • เขต{sensor.district}
+                              {sensor.type === 'tunnel' ? 'อุโมงค์ทางลอด' : 'ผิวจราจร'} • เขต{sensor.district}
                             </div>
                             <div className="text-xs font-bold text-slate-900 mt-0.5">{sensor.name}</div>
                             <div className="text-xs font-bold text-amber-600 mt-1">
@@ -370,7 +373,7 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
                   </div>
                 ) : (
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex items-center gap-2">
-                    <span className="text-emerald-600 font-bold">✓</span>
+                    <Check className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
                     <span>จุดตรวจวัดถนน 248 จุดใน กทม. ทุกเส้นทางระดับน้ำปกติ สัญจรได้สะดวก</span>
                   </div>
                 )}
@@ -477,7 +480,7 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
                             <span className={`font-black text-sm ${
                               (sta.capacity_percentage || 0) >= 100 ? 'text-red-600' : 'text-blue-700'
                             }`}>
-                              {sta.capacity_percentage ?? '-'}%
+                              {sta.capacity_percentage !== undefined ? `${Math.round(sta.capacity_percentage)}%` : '-'}
                             </span>
                             {sta.diff_from_bank !== undefined && (
                               <span className={`text-[10px] block leading-tight mt-0.5 ${
@@ -544,7 +547,7 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                        {shelter.status === 'open' ? '✓ เปิดรองรับ' : 'ใกล้เต็ม'}
+                        {shelter.status === 'open' ? 'เปิดรองรับ' : 'ใกล้เต็ม'}
                       </span>
                       <span className="text-xs font-semibold text-slate-600">
                         อ.{shelter.district}

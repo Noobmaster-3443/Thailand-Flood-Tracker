@@ -196,16 +196,16 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
               <div className="hidden md:flex items-center gap-1.5 text-[10px] text-slate-500 font-medium truncate mt-0.5">
                 <span className="text-slate-400">บูรณาการข้อมูลร่วม:</span>
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200/80">
-                  <span>🏛️ กทม. (DDS)</span>
+                  <span>กทม. (DDS)</span>
                 </span>
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200/80">
-                  <span>🌊 สสน. (ThaiWater)</span>
+                  <span>สสน. (ThaiWater)</span>
                 </span>
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200/80">
-                  <span>🚜 กรมชลประทาน</span>
+                  <span>กรมชลประทาน</span>
                 </span>
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200/80">
-                  <span>🛡️ ปภ. 1784</span>
+                  <span>ปภ. 1784</span>
                 </span>
               </div>
             </div>
@@ -244,7 +244,8 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
                 ) : null}
                 {SHOW_STATIC_HIGHWAY_ALERTS && impassableRoads > 0 ? (
                   <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-semibold text-xs">
-                    <span>⛔ ทางท่วม {impassableRoads} จุด</span>
+                    <span className="w-2 h-2 rounded-full bg-rose-500"></span>
+                    <span>ทางท่วม {impassableRoads} จุด</span>
                   </div>
                 ) : null}
                 {criticalCount === 0 && warningCount === 0 && impassableRoads === 0 && (
