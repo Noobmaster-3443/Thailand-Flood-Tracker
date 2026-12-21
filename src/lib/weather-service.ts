@@ -1,6 +1,7 @@
 import { DistrictWeatherData, CurrentWeather, HourlyForecastItem, DailyForecastItem, RadarFrameInfo } from '@/types/weather';
 import { PRACHINBURI_DISTRICTS, PRACHINBURI_CENTER } from '@/data/prachinburi-locations';
 import { THAILAND_PROVINCES, THAILAND_CENTER } from '@/data/thailand-provinces';
+import { formatBangkokTime } from '@/lib/format/bangkok-time';
 
 export function interpretWeatherCode(code: number): { text: string; icon: string } {
   switch (code) {
@@ -187,22 +188,33 @@ export async function fetchDistrictWeather(
   }
 }
 
-export async function fetchRainRadarFrames(): Promise<{ host: string; frames: RadarFrameInfo[] }> {
+export async function fetchRainRadarFrames(): Promise<{
+  host: string;
+  frames: RadarFrameInfo[];
+  error?: string;
+}> {
   try {
     const res = await fetch('https://api.rainviewer.com/public/weather-maps.json', { cache: 'no-store' });
-    if (!res.ok) throw new Error('RainViewer API error');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    const host = data.host || 'https://tilecache.rainviewer.com';
-    const past = data.radar?.past || [];
+    const host = data?.host || 'https://tilecache.rainviewer.com';
+    const past = Array.isArray(data?.radar?.past) ? data.radar.past : [];
+
+    if (past.length === 0) {
+      return {
+        host,
+        frames: [],
+        error: 'ไม่พบข้อมูลภาพเรดาร์ในขณะนี้',
+      };
+    }
 
     const frames: RadarFrameInfo[] = past.map((p: { time: number; path: string }, idx: number) => {
-      const date = new Date(p.time * 1000);
-      const hours = date.getHours().toString().padStart(2, '0');
-      const minutes = date.getMinutes().toString().padStart(2, '0');
+      const iso = new Date(p.time * 1000).toISOString();
+      const bkkTime = formatBangkokTime(iso);
       return {
         time: p.time,
         path: p.path,
-        formattedTime: `${hours}:${minutes} น.`,
+        formattedTime: bkkTime ? `${bkkTime} น.` : '--:-- น.',
         isLatest: idx === past.length - 1,
       };
     });
@@ -210,6 +222,10 @@ export async function fetchRainRadarFrames(): Promise<{ host: string; frames: Ra
     return { host, frames };
   } catch (err) {
     console.warn('Could not load radar frames list:', err);
-    return { host: 'https://tilecache.rainviewer.com', frames: [] };
+    return {
+      host: 'https://tilecache.rainviewer.com',
+      frames: [],
+      error: 'ไม่สามารถโหลดข้อมูลเรดาร์กลุ่มฝนได้',
+    };
   }
 }

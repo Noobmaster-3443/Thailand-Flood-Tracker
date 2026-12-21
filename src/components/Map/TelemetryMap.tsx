@@ -135,6 +135,9 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
   const [currentRadarIndex, setCurrentRadarIndex] = useState<number>(0);
   const [isRadarPlaying, setIsRadarPlaying] = useState<boolean>(false);
   const [radarHost, setRadarHost] = useState<string>('https://tilecache.rainviewer.com');
+  const [isRadarLoading, setIsRadarLoading] = useState<boolean>(false);
+  const [radarError, setRadarError] = useState<string | null>(null);
+  const [radarRetryKey, setRadarRetryKey] = useState<number>(0);
   const [isLayersOpen, setIsLayersOpen] = useState<boolean>(false);
   const [isLegendOpen, setIsLegendOpen] = useState<boolean>(false);
   useEffect(() => { if (isBottomSheetExpanded) { setIsLayersOpen(false); setIsLegendOpen(false); } }, [isBottomSheetExpanded]);
@@ -521,68 +524,70 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
     }
   }, [mapType, isMapReady]);
 
+  const handleCloseRainRadar = () => {
+    setShowRainRadar(false);
+    setIsRadarPlaying(false);
+    setRadarError(null);
+  };
+
   // Live Rain Radar Frames Fetch
   useEffect(() => {
-    if (!mapInstanceRef.current) return;
-    const map = mapInstanceRef.current;
-
-    if (radarTileLayerRef.current) {
-      map.removeLayer(radarTileLayerRef.current);
-      radarTileLayerRef.current = null;
-    }
-
     if (!showRainRadar) {
       setIsRadarPlaying(false);
+      setIsRadarLoading(false);
+      setRadarError(null);
       return;
     }
 
     let isMounted = true;
+    setIsRadarLoading(true);
+    setRadarError(null);
 
-    fetchRainRadarFrames().then(({ host, frames }) => {
-      if (!isMounted || !mapInstanceRef.current) return;
+    fetchRainRadarFrames().then(({ host, frames, error }) => {
+      if (!isMounted) return;
+      setIsRadarLoading(false);
       setRadarHost(host);
       setRadarFrames(frames);
 
       if (frames.length > 0) {
-        const lastIdx = frames.length - 1;
-        setCurrentRadarIndex(lastIdx);
-
-        const tileUrl = `${host}${frames[lastIdx].path}/256/{z}/{x}/{y}/2/1_1.png`;
-        radarTileLayerRef.current = L.tileLayer(tileUrl, {
-          opacity: 0.7,
-          zIndex: 350,
-          maxNativeZoom: 7,
-          maxZoom: 19,
-          attribution: '&copy; <a href="https://www.rainviewer.com" target="_blank">RainViewer</a> / TMD Weather Radar',
-        }).addTo(mapInstanceRef.current);
+        setCurrentRadarIndex(frames.length - 1);
+        setRadarError(null);
+      } else {
+        setRadarError(error || 'ไม่พบข้อมูลภาพเรดาร์ในขณะนี้');
       }
     });
 
     return () => {
       isMounted = false;
-      if (radarTileLayerRef.current && mapInstanceRef.current) {
-        mapInstanceRef.current.removeLayer(radarTileLayerRef.current);
-        radarTileLayerRef.current = null;
-      }
     };
-  }, [showRainRadar]);
+  }, [showRainRadar, radarRetryKey]);
 
   // Rain Radar Animation Loop Timer
   useEffect(() => {
-    if (!isRadarPlaying || radarFrames.length === 0) return;
+    if (!isRadarPlaying || radarFrames.length === 0 || mapViewMode !== '2d') return;
 
     const interval = setInterval(() => {
       setCurrentRadarIndex((prev) => (prev + 1) % radarFrames.length);
     }, 850);
 
     return () => clearInterval(interval);
-  }, [isRadarPlaying, radarFrames.length]);
+  }, [isRadarPlaying, radarFrames.length, mapViewMode]);
 
-  // Update Radar Tile when scrubber / frame index changes
+  // Create/Update/Remove Radar Tile Layer from a single effect to avoid duplicate loads
   useEffect(() => {
-    if (!mapInstanceRef.current || !showRainRadar || radarFrames.length === 0) return;
+    const map = mapInstanceRef.current;
+    if (!map) return;
 
-    const activeFrame = radarFrames[currentRadarIndex];
+    if (!showRainRadar || radarFrames.length === 0) {
+      if (radarTileLayerRef.current) {
+        map.removeLayer(radarTileLayerRef.current);
+        radarTileLayerRef.current = null;
+      }
+      return;
+    }
+
+    const safeIdx = Math.min(Math.max(currentRadarIndex, 0), radarFrames.length - 1);
+    const activeFrame = radarFrames[safeIdx];
     if (!activeFrame) return;
 
     const tileUrl = `${radarHost}${activeFrame.path}/256/{z}/{x}/{y}/2/1_1.png`;
@@ -594,10 +599,10 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
         zIndex: 350,
         maxNativeZoom: 7,
         maxZoom: 19,
-        attribution: '&copy; <a href="https://www.rainviewer.com" target="_blank">RainViewer</a> / TMD Weather Radar',
-      }).addTo(mapInstanceRef.current);
+        attribution: '&copy; <a href="https://www.rainviewer.com" target="_blank">RainViewer</a> (ข้อมูลเสริม)',
+      }).addTo(map);
     }
-  }, [currentRadarIndex, radarFrames, showRainRadar, radarHost]);
+  }, [currentRadarIndex, radarFrames, showRainRadar, radarHost, isMapReady]);
 
 
 
@@ -1459,9 +1464,9 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
                     : 'hover:bg-slate-100 text-slate-700'
                 }`}
               >
-                <span className="flex items-center gap-1.5">
-                  <CloudLightning className="w-3.5 h-3.5" />
-                  <span>เรดาร์กลุ่มฝนสด TMD</span>
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <CloudLightning className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span className="truncate">เรดาร์กลุ่มฝนสด (RainViewer)</span>
                 </span>
                 {showRainRadar ? <Eye className="w-3.5 h-3.5 text-white" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
               </button>
@@ -1666,15 +1671,23 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       </>
     )}
 
-      {/* Radar Animation Player (Appears when Rain Radar is active) */}
-      {showRainRadar && radarFrames.length > 0 && (
-        <div className="absolute bottom-20 sm:bottom-8 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-auto sm:max-w-md z-[750] pointer-events-auto">
+      {/* Radar Animation Player (Appears in 2D mode when Rain Radar is active) */}
+      {mapViewMode === '2d' && showRainRadar && (
+        <div
+          className={`absolute bottom-20 sm:bottom-8 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-auto sm:max-w-md z-[750] pointer-events-auto transition-all ${
+            isBottomSheetExpanded ? 'hidden lg:block' : ''
+          }`}
+        >
           <RadarAnimationPlayer
             frames={radarFrames}
             currentIndex={currentRadarIndex}
             onSelectFrame={(idx) => setCurrentRadarIndex(idx)}
             isPlaying={isRadarPlaying}
             onTogglePlay={() => setIsRadarPlaying(!isRadarPlaying)}
+            onClose={handleCloseRainRadar}
+            isLoading={isRadarLoading}
+            error={radarError}
+            onRetry={() => setRadarRetryKey((k) => k + 1)}
           />
         </div>
       )}

@@ -5,6 +5,7 @@
  */
 
 import { RadarFrameInfo } from '@/types/weather';
+import { formatBangkokTime } from '@/lib/format/bangkok-time';
 import { DataResult, DataStatus } from './types';
 
 export interface RainViewerRadarResult {
@@ -55,13 +56,12 @@ export async function fetchRainViewerRadar(timeoutMs: number = 6000): Promise<Da
     }
 
     const frames: RadarFrameInfo[] = past.map((p: { time: number; path: string }, idx: number) => {
-      const date = new Date(p.time * 1000);
-      const hours = date.getHours().toString().padStart(2, '0');
-      const minutes = date.getMinutes().toString().padStart(2, '0');
+      const iso = new Date(p.time * 1000).toISOString();
+      const bkkTime = formatBangkokTime(iso);
       return {
         time: p.time,
         path: p.path,
-        formattedTime: `${hours}:${minutes} น.`,
+        formattedTime: bkkTime ? `${bkkTime} น.` : '--:-- น.',
         isLatest: idx === past.length - 1,
       };
     });
