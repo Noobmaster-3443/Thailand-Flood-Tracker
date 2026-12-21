@@ -289,7 +289,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
 
         {/* Middle Control Group: Interactive Live Telemetry Metric Badges (Fills the empty space) */}
         {isDocked && (
-          <div className="hidden lg:flex items-center gap-1.5 flex-1 min-w-0 px-2 overflow-x-auto no-scrollbar">
+          <div className="hidden lg:flex items-center gap-1 flex-1 min-w-0 px-1.5 overflow-x-auto no-scrollbar">
             {/* Subtle separator */}
             <div className="h-4 w-px bg-slate-200/80 mx-0.5 flex-shrink-0" />
 
@@ -298,7 +298,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               <button
                 type="button"
                 onClick={roadFloodMetric.onClick}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0 ${
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0 ${
                   roadFloodMetric.floodedCount > 0
                     ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100 animate-pulse'
                     : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100/80'
@@ -309,8 +309,9 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 <span>
                   ถนนท่วม{' '}
                   <strong className="font-bold">
-                    {roadFloodMetric.floodedCount > 0 ? `${roadFloodMetric.floodedCount} จุด` : '0 จุด (ปกติ)'}
+                    {roadFloodMetric.floodedCount > 0 ? `${roadFloodMetric.floodedCount} จุด` : '0 จุด'}
                   </strong>
+                  <span className="hidden 2xl:inline font-normal ml-0.5">{roadFloodMetric.floodedCount === 0 ? '(ปกติ)' : ''}</span>
                 </span>
               </button>
             )}
@@ -320,13 +321,13 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               <button
                 type="button"
                 onClick={maxRainMetric.onClick}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100/80 transition-all cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100/80 transition-all cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0"
                 title={`ฝน 24 ชม. สูงสุดที่ ${maxRainMetric.stationName} (${maxRainMetric.district}) คลิกเพื่อดูสถานี`}
               >
                 <span className="text-xs">🌧️</span>
                 <span>
                   ฝนสูงสุด <strong className="font-bold text-sky-900">{maxRainMetric.amountMm} มม.</strong>
-                  <span className="text-[10px] text-sky-600 font-normal ml-0.5 hidden xl:inline">({maxRainMetric.district})</span>
+                  <span className="text-[10px] text-sky-600 font-normal ml-0.5 hidden 2xl:inline">({maxRainMetric.district})</span>
                 </span>
               </button>
             )}
@@ -336,11 +337,13 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               <button
                 type="button"
                 onClick={chaoPhrayaMetric.onClick}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0 ${
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0 ${
                   chaoPhrayaMetric.severity === 'red'
                     ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100 animate-pulse'
                     : chaoPhrayaMetric.severity === 'orange'
                     ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                    : chaoPhrayaMetric.severity === 'yellow'
+                    ? 'bg-yellow-50 text-yellow-800 border-yellow-200 hover:bg-yellow-100'
                     : 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
                 }`}
                 title={`ระดับน้ำแม่น้ำเจ้าพระยา ${chaoPhrayaMetric.stationName} (คลิกเพื่อดูสถานี)`}
@@ -349,7 +352,15 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 <span>
                   เจ้าพระยา{' '}
                   <strong className="font-bold">
-                    {chaoPhrayaMetric.waterLevelMsl ? `+${chaoPhrayaMetric.waterLevelMsl} ม.` : 'ปกติ'}
+                    {chaoPhrayaMetric.waterLevelMsl !== undefined
+                      ? `${chaoPhrayaMetric.waterLevelMsl > 0 ? '+' : ''}${chaoPhrayaMetric.waterLevelMsl} ม.`
+                      : chaoPhrayaMetric.severity === 'red'
+                      ? 'ล้นตลิ่ง'
+                      : chaoPhrayaMetric.severity === 'orange'
+                      ? 'เฝ้าระวังสูง'
+                      : chaoPhrayaMetric.severity === 'yellow'
+                      ? 'เฝ้าระวัง'
+                      : 'ปกติ'}
                   </strong>
                   <span className="text-[10px] text-slate-500 font-normal ml-0.5 hidden 2xl:inline">({chaoPhrayaMetric.stationName})</span>
                 </span>
@@ -392,9 +403,9 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
         {/* Right Control Group: Total Counter & Live Auto-Refresh */}
         <div className="flex items-center gap-2 flex-shrink-0">
           {/* Total Stations Counter */}
-          <div className="hidden xl:flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+          <div className="hidden xl:flex items-center gap-1 text-[11px] text-slate-500 font-medium whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-            <span>แสดง <strong className="font-bold text-slate-800">{totalStations}</strong> จุดตรวจ</span>
+            <span><strong className="font-bold text-slate-800">{totalStations}</strong> จุดตรวจ</span>
           </div>
 
           {/* Unified Live Sync & Refresh Pill */}

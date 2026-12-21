@@ -402,13 +402,21 @@ export default function HomePage() {
     return list.reduce((prev, curr) => ((curr.rain_24h_mm || 0) > (prev.rain_24h_mm || 0) ? curr : prev));
   }, [stations, filteredStations, activeProvince]);
 
-  // Key Chao Phraya Gauge Station for Live Metric Pill
+  // Key Chao Phraya Gauge Station for Live Metric Pill (surface highest-severity Chao Phraya station first)
   const chaoPhrayaStation = useMemo(() => {
+    const chaoPhrayaStations = stations.filter(
+      (s) => s.station_type === 'water_level' && (s.river_name?.includes('เจ้าพระยา') || s.basin_name?.includes('เจ้าพระยา'))
+    );
+    const highestAlert =
+      chaoPhrayaStations.find((s) => s.severity === 'red') ||
+      chaoPhrayaStations.find((s) => s.severity === 'orange');
+    if (highestAlert) return highestAlert;
+
     return (
       stations.find((s) => s.station_code === 'BMA02') ||
       stations.find((s) => s.name_th?.includes('ปากคลองตลาด')) ||
       stations.find((s) => s.name_th?.includes('บางนา') && s.river_name?.includes('เจ้าพระยา')) ||
-      stations.find((s) => s.river_name?.includes('เจ้าพระยา') && s.water_level_m_msl)
+      stations.find((s) => s.river_name?.includes('เจ้าพระยา') && s.water_level_m_msl !== undefined)
     );
   }, [stations]);
 
@@ -732,7 +740,6 @@ export default function HomePage() {
               onSelectStation={(s) => {
                 clearAllSelections();
                 setSelectedStation(s);
-                setCurrentView('map');
               }}
               onSelectHighwayAlert={(h) => {
                 clearAllSelections();

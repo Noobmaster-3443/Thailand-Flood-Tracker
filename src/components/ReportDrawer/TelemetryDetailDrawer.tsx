@@ -123,7 +123,12 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
             </h3>
             <p className="text-xs text-slate-500 flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-slate-400" />
-              <span>ต.{station.subdistrict} อ.{station.district} • {station.basin_name}</span>
+              <span>
+                {station.province === 'bangkok'
+                  ? `แขวง${station.subdistrict} เขต${(station.district || '').replace(/^(เขต|อำเภอ|อ\.)\s*/, '').trim()}`
+                  : `ต.${station.subdistrict} อ.${station.district}`}{' '}
+                • {station.basin_name?.startsWith('ลุ่มน้ำ') ? station.basin_name : `ลุ่มน้ำ${station.basin_name}`}
+              </span>
             </p>
           </div>
 
@@ -241,6 +246,9 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
                   ) : (
                     <b className="text-slate-600">ระดับเสมอริมตลิ่ง</b>
                   )}
+                </span>
+                <span className="text-[10px] text-slate-400 mt-0.5 block">
+                  เทียบระดับท้องน้ำ/เกณฑ์ สสน.
                 </span>
               </div>
             </div>

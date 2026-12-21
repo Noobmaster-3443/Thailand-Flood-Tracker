@@ -41,6 +41,7 @@ function determineRainSeverity(rain24h?: number): { severity: SeverityLevel; lab
   if (val >= 90) return { severity: 'orange', label: `ฝนหนักมาก (${valStr} มม.)` };
   if (val >= 35) return { severity: 'yellow', label: `ฝนหนัก (${valStr} มม.)` };
   if (val >= 10) return { severity: 'green', label: `ฝนปานกลาง (${valStr} มม.)` };
+  if (val <= 0) return { severity: 'green', label: `ไม่มีฝน (${valStr} มม.)` };
   return { severity: 'green', label: `ฝนเล็กน้อย (${valStr} มม.)` };
 }
 

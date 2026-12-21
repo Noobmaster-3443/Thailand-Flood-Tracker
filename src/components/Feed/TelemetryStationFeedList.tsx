@@ -99,7 +99,7 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
   onResetFilter,
 }) => {
   const provObj = THAILAND_PROVINCES.find((p) => p.id === selectedProvince);
-  const activeProvName = selectedProvince === 'bangkok' ? 'กรุงเทพมหานคร (เมืองหลวง)' : selectedProvince === 'all' ? 'ทั่วประเทศ' : provObj ? `จ.${provObj.name_th}` : 'กรุงเทพมหานคร';
+  const activeProvName = selectedProvince === 'bangkok' ? 'กรุงเทพมหานคร' : selectedProvince === 'all' ? 'ทั่วประเทศ' : provObj ? `จ.${provObj.name_th}` : 'กรุงเทพมหานคร';
 
   const formatTimeThai = (isoDate: string) => {
     try {
@@ -440,11 +440,14 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
                         <span>{sta.severity_label}</span>
                       </span>
                       <span className="text-[11px] text-slate-500 font-medium">
-                        อ.{sta.district}{sta.province ? ` จ.${THAILAND_PROVINCES.find((p) => p.id === sta.province)?.name_th || sta.province}` : ''}
+                        {sta.province === 'bangkok'
+                          ? `เขต${(sta.district || '').replace(/^(เขต|อำเภอ|อ\.)\s*/, '').trim()}`
+                          : `อ.${sta.district}`}
+                        {sta.province ? ` ${sta.province === 'bangkok' ? 'กรุงเทพมหานคร' : `จ.${THAILAND_PROVINCES.find((p) => p.id === sta.province)?.name_th || sta.province}`}` : ''}
                       </span>
                       {sta.basin_name && (
                         <span className="text-[10px] text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded font-medium border border-blue-100 hidden sm:inline">
-                          ลุ่มน้ำ{sta.basin_name}
+                          {sta.basin_name.startsWith('ลุ่มน้ำ') ? sta.basin_name : `ลุ่มน้ำ${sta.basin_name}`}
                         </span>
                       )}
                     </div>
@@ -462,7 +465,6 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
                             <span className="font-black text-slate-800 text-sm">
                               {sta.water_level_m_msl ?? '-'} <span className="text-[10px] font-normal" title="เมตรเหนือระดับน้ำทะเลปานกลาง">ม.รทก.</span>
                             </span>
-                            <span className="text-[9px] text-slate-400 block -mt-0.5">ม.ระดับน้ำทะเล</span>
                           </div>
                           <div className="bg-slate-50 p-2 rounded-xl border border-slate-100">
                             <span className="text-[11px] text-slate-400 block">ระดับตลิ่ง</span>
@@ -477,6 +479,17 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
                             }`}>
                               {sta.capacity_percentage ?? '-'}%
                             </span>
+                            {sta.diff_from_bank !== undefined && (
+                              <span className={`text-[10px] block leading-tight mt-0.5 ${
+                                sta.diff_from_bank > 0 ? 'text-red-600 font-semibold' : 'text-emerald-700'
+                              }`}>
+                                {sta.diff_from_bank > 0
+                                  ? `ล้น +${sta.diff_from_bank.toFixed(2)} ม.`
+                                  : sta.diff_from_bank < 0
+                                  ? `ต่ำกว่าตลิ่ง ${Math.abs(sta.diff_from_bank).toFixed(2)} ม.`
+                                  : 'เสมอตลิ่ง'}
+                              </span>
+                            )}
                           </div>
                         </>
                       ) : (

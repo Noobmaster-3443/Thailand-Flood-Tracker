@@ -43,13 +43,19 @@ export function calculateProvinceStatus(input: StatusInput): ProvinceStatusRepor
   );
   const watchStations = activeProvStations.filter((s) => s.severity === 'yellow');
 
+  const formatStationCodesSummary = (list: TelemetryStation[]) => {
+    const shown = list.map((s) => s.station_code).slice(0, 3).join(', ');
+    const remaining = list.length - 3;
+    return remaining > 0 ? `${shown} และอีก ${remaining} จุด` : shown;
+  };
+
   if (overflowStations.length > 0) {
     evidence.push(
-      `ระดับน้ำล้นตลิ่งวิกฤต ${overflowStations.length} สถานี (${overflowStations.map((s) => s.station_code).slice(0, 3).join(', ')})`
+      `ระดับน้ำล้นตลิ่งวิกฤต ${overflowStations.length} สถานี (${formatStationCodesSummary(overflowStations)})`
     );
   } else if (warningStations.length > 0) {
     evidence.push(
-      `ระดับน้ำจ่อล้นตลิ่ง/เฝ้าระวังสูง ${warningStations.length} จุด (${warningStations.map((s) => s.station_code).slice(0, 3).join(', ')})`
+      `ระดับน้ำจ่อล้นตลิ่ง/เฝ้าระวังสูง ${warningStations.length} จุด (${formatStationCodesSummary(warningStations)})`
     );
   }
 
@@ -92,10 +98,14 @@ export function calculateProvinceStatus(input: StatusInput): ProvinceStatusRepor
   let hasStale = false;
   let latestObserved: string | null = null;
 
+  const normalizeSourceName = (name?: string) =>
+    name ? name.replace(/\s+/g, ' ').trim() : '';
+
   [...provStations, ...provRainStations].forEach((s) => {
     if (s.data_status === 'LIVE') hasLive = true;
     if (s.data_status === 'STALE') hasStale = true;
-    if (s.source_name_th) sourcesSet.add(s.source_name_th);
+    const normalizedSource = normalizeSourceName(s.source_name_th);
+    if (normalizedSource) sourcesSet.add(normalizedSource);
     if (!latestObserved || (s.observed_at && s.observed_at > latestObserved)) {
       latestObserved = s.observed_at;
     }
@@ -103,7 +113,8 @@ export function calculateProvinceStatus(input: StatusInput): ProvinceStatusRepor
 
   provDams.forEach((d) => {
     if (d.data_status === 'LIVE') hasLive = true;
-    if (d.source_url) sourcesSet.add(d.agency);
+    const normalizedAgency = normalizeSourceName(d.agency);
+    if (d.source_url && normalizedAgency) sourcesSet.add(normalizedAgency);
     if (!latestObserved || (d.observed_at && d.observed_at > latestObserved)) {
       latestObserved = d.observed_at;
     }
@@ -111,9 +122,16 @@ export function calculateProvinceStatus(input: StatusInput): ProvinceStatusRepor
 
   const dataFreshness: DataStatus = hasLive ? 'LIVE' : hasStale ? 'STALE' : provStations.length > 0 ? 'STATIC' : 'UNAVAILABLE';
 
-  // 5. Evaluate final status rule
+  // 5. Evaluate final status rule (avoid alarming whole province for a few localized stations)
   let status: ProvinceFloodStatus = 'NORMAL';
   let statusLabelTh = 'สถานการณ์ปกติ';
+
+  const activeWaterCount = activeProvStations.filter((s) => s.station_type === 'water_level').length;
+  const warningRatio = activeWaterCount > 0 ? warningStations.length / activeWaterCount : 0;
+  const isWidespreadHighRisk =
+    maxDamPercent >= 95 ||
+    (warningStations.length >= 2 && maxRain24h >= 35) ||
+    (warningStations.length >= 10 && warningRatio >= 0.2);
 
   if (activeProvStations.length === 0 && activeProvRainStations.length === 0 && activeProvDams.length === 0) {
     status = 'UNAVAILABLE';
@@ -122,12 +140,15 @@ export function calculateProvinceStatus(input: StatusInput): ProvinceStatusRepor
   } else if (overflowStations.length > 0 || impassableHighways.length > 0) {
     status = 'CRITICAL';
     statusLabelTh = 'วิกฤต / ล้นตลิ่ง';
-  } else if (warningStations.length > 0 || maxDamPercent >= 95) {
+  } else if (isWidespreadHighRisk) {
     status = 'FLOODING';
     statusLabelTh = 'เสี่ยงภัยน้ำท่วมสูง';
-  } else if (watchStations.length > 0 || maxDamPercent >= 85) {
+  } else if (warningStations.length > 0) {
     status = 'WARNING';
-    statusLabelTh = 'เตือนภัย / จ่อล้น';
+    statusLabelTh = `เฝ้าระวังเฉพาะจุด (${warningStations.length} แห่ง)`;
+  } else if (watchStations.length > 0 || maxDamPercent >= 85) {
+    status = 'WATCH';
+    statusLabelTh = 'เฝ้าระวังระดับน้ำ';
   } else if (maxRain24h >= 35 || provHighways.length > 0) {
     status = 'WATCH';
     statusLabelTh = 'เฝ้าระวัง';
