@@ -69,32 +69,41 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
       .slice(0, 10);
   }, [liveStations]);
 
-  // Top 10 water level (% capacity or severity)
+  // Top 10 water level (% capacity or severity) — exclude upstream extreme outliers > 300% from % sorting
   const topWaterStations = useMemo(() => {
     const severityOrder: Record<string, number> = { red: 4, orange: 3, yellow: 2, green: 1 };
+    const isValidPct = (v?: number) => v !== undefined && Number.isFinite(v) && v >= 0 && v <= 300;
     return [...liveStations]
       .filter((s) => s.station_type === 'water_level' && s.water_level_m_msl !== undefined)
       .sort((a, b) => {
-        const capA = a.capacity_percentage ?? -1;
-        const capB = b.capacity_percentage ?? -1;
+        const capA = isValidPct(a.capacity_percentage) ? a.capacity_percentage! : -1;
+        const capB = isValidPct(b.capacity_percentage) ? b.capacity_percentage! : -1;
         if (capB !== capA) return capB - capA;
         return (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0);
       })
       .slice(0, 10);
   }, [liveStations]);
 
-  // Top 10 low water / drought-watch stations
-  const lowWaterStations = useMemo(() => {
+  // All low water / drought-watch stations (for accurate count) + Top 10 list
+  const allLowWaterStations = useMemo(() => {
     return [...liveStations]
       .filter(
         (s) =>
           s.station_type === 'water_level' &&
           (s.severity_label.includes('น้ำน้อย') ||
-            (s.capacity_percentage !== undefined && s.capacity_percentage <= 30))
+            (s.capacity_percentage !== undefined && s.capacity_percentage >= 0 && s.capacity_percentage <= 30))
       )
-      .sort((a, b) => (a.capacity_percentage ?? 999) - (b.capacity_percentage ?? 999))
-      .slice(0, 10);
+      .sort((a, b) => {
+        const capA = a.capacity_percentage !== undefined && a.capacity_percentage >= 0 ? a.capacity_percentage : 999;
+        const capB = b.capacity_percentage !== undefined && b.capacity_percentage >= 0 ? b.capacity_percentage : 999;
+        return capA - capB;
+      });
   }, [liveStations]);
+
+  const lowWaterStations = useMemo(
+    () => allLowWaterStations.slice(0, 10),
+    [allLowWaterStations]
+  );
 
   // Match Air4Thai station for the currently selected province
   const localAirStation = useMemo(() => {
@@ -269,7 +278,7 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
           <p className="text-[10px] text-slate-500 mt-0.5 truncate">
             {air?.maxStation
               ? `สูงสุด ${air.maxStation.pm25} ที่ ${air.maxStation.provinceTh}`
-              : 'จาก Air4Thai (คพ.)'}
+              : air?.source || 'Air4Thai / Open-Meteo'}
           </p>
         </div>
 
@@ -313,7 +322,7 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
       </div>
 
       {/* Row 2: Main Bento Grid (2 columns on desktop) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
         {/* Card A: Top 10 ระดับประเทศ */}
         <section className="bg-white border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 shadow-xs flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -364,7 +373,7 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
               </span>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto pr-0.5">
+            <div className="divide-y divide-slate-100 max-h-[340px] overflow-y-auto pr-0.5">
               {activeRankList.map((st, idx) => {
                 const provName = getProvinceNameTh(st.province || '');
                 return (
@@ -415,7 +424,9 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
                                 : 'text-emerald-700'
                             }`}
                           >
-                            {st.capacity_percentage !== undefined
+                            {st.capacity_percentage !== undefined &&
+                            st.capacity_percentage >= 0 &&
+                            st.capacity_percentage <= 300
                               ? `${st.capacity_percentage.toFixed(0)}%`
                               : `${st.water_level_m_msl?.toFixed(2)} ม.`}
                           </span>
@@ -500,7 +511,7 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
                         ใช้การได้ {formatMcm(dam.usableWaterMcm)} ล้าน ลบ.ม.
                       </span>
                       <span>
-                        เข้า {dam.inflowMcmDay.toFixed(2)} • ระบาย {dam.releasedMcmDay.toFixed(2)} ลบ.ม./วัน
+                        เข้า {dam.inflowMcmDay.toFixed(2)} • ระบาย {dam.releasedMcmDay.toFixed(2)} ล้าน ลบ.ม./วัน
                       </span>
                     </div>
                   </div>
@@ -586,7 +597,7 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
                 ฝุ่น PM2.5 ทั่วไทย
               </h2>
               <p className="text-[11px] text-slate-500">
-                กรมควบคุมมลพิษ (Air4Thai) {air?.totalStations ? `• ${air.totalStations} สถานี` : ''}
+                {air?.source || 'Air4Thai / Open-Meteo'} {air?.totalStations ? `• ${air.totalStations} จุด` : ''}
                 {air?.observedAt ? ` • ${air.observedAt}` : ''}
               </p>
             </div>
@@ -594,7 +605,7 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
 
           {!air?.topWorst?.length ? (
             <div className="py-6 text-center text-xs text-slate-500">
-              {loading ? 'กำลังโหลดข้อมูล PM2.5...' : 'ไม่สามารถดึงข้อมูล Air4Thai ได้ชั่วคราว'}
+              {loading ? 'กำลังโหลดข้อมูล PM2.5...' : 'ไม่สามารถดึงข้อมูล PM2.5 ได้ชั่วคราว'}
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -673,7 +684,7 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
             </div>
             <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-2 text-center">
               <div className="text-base font-bold text-slate-800">
-                {lowWaterStations.length}
+                {allLowWaterStations.length}
               </div>
               <div className="text-[10px] text-slate-600 font-medium">สถานีน้ำน้อย</div>
             </div>
