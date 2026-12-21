@@ -210,6 +210,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
 
   const handleSelectRecord = useCallback((rec: WaterQualityRecord) => {
     setSelectedRecord(rec);
+    setIsMobileSheetExpanded(true);
     const map = mapRef.current;
     if (!map) return;
 
@@ -990,6 +991,8 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
         <button
           type="button"
           onClick={() => setIsMobileSheetExpanded((p) => !p)}
+          aria-expanded={isMobileSheetExpanded}
+          aria-label={isMobileSheetExpanded ? 'ย่อหน้าต่างรายละเอียด' : 'ขยายหน้าต่างรายละเอียด'}
           className="w-full px-4 pt-2 pb-2.5 flex flex-col items-center cursor-pointer shrink-0"
         >
           <div className="w-10 h-1 rounded-full bg-slate-300 mb-2" />
@@ -1006,7 +1009,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
               <span className="px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[11px] font-extrabold">
                 เสื่อมโทรม {apiData?.summary.poor || 0}
               </span>
-              {isMobileSheetExpanded || selectedRecord ? (
+              {isMobileSheetExpanded ? (
                 <ChevronDown className="w-4 h-4 text-slate-500" />
               ) : (
                 <ChevronUp className="w-4 h-4 text-slate-500" />
@@ -1015,7 +1018,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
           </div>
         </button>
 
-        {(isMobileSheetExpanded || selectedRecord !== null) && (
+        {isMobileSheetExpanded && (
           <div className="border-t border-slate-200 flex-1 overflow-hidden flex flex-col min-h-[42vh]">
             {renderPanelContent()}
           </div>
