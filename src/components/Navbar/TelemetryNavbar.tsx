@@ -8,6 +8,7 @@ import {
   PhoneCall, 
   MapPin, 
   LayoutList, 
+  LayoutGrid,
   Map as MapIcon, 
   AlertTriangle,
   ShieldCheck,
@@ -21,8 +22,8 @@ import { NationwideCoverageSummary } from '@/lib/providers/types';
 import { ApiStatusMenu } from './ApiStatusMenu';
 
 interface TelemetryNavbarProps {
-  currentView: 'map' | 'list';
-  onViewChange: (view: 'map' | 'list') => void;
+  currentView: 'map' | 'overview' | 'list';
+  onViewChange: (view: 'map' | 'overview' | 'list') => void;
   onOpenEmergencyModal: () => void;
   onOpenWeatherModal?: () => void;
   onOpenBmaRadarModal?: () => void;
@@ -133,6 +134,20 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
               isRefreshing={isRefreshing}
               isMobileTrigger
             />
+
+            {/* Overview Toggle (Mobile) */}
+            <button
+              onClick={() => onViewChange(currentView === 'overview' ? 'map' : 'overview')}
+              className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-all cursor-pointer flex-shrink-0 active:scale-95 ${
+                currentView === 'overview'
+                  ? 'bg-blue-600 text-white border-blue-600'
+                  : 'text-slate-700 bg-slate-100 hover:bg-slate-200 border-slate-200'
+              }`}
+              title={currentView === 'overview' ? 'กลับไปหน้าแผนที่' : 'ภาพรวมด่วน (ฝน เขื่อน ฝุ่น พายุ ภัยแล้ง)'}
+              aria-label="ภาพรวมด่วน"
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
 
             {/* View Toggle (Map / List) */}
             <button
@@ -260,11 +275,11 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
 
           {/* Right Action Controls */}
           <div className="flex items-center gap-2.5 flex-shrink-0">
-            {/* View Toggle (Map / List) */}
+            {/* View Toggle (Map / Overview / List) */}
             <div className="bg-slate-100 p-0.5 rounded-xl flex items-center border border-slate-200">
               <button
                 onClick={() => onViewChange('map')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   currentView === 'map'
                     ? 'bg-white text-blue-700 shadow-xs border border-slate-200/60'
                     : 'text-slate-600 hover:text-slate-900'
@@ -275,8 +290,20 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
                 <span>แผนที่</span>
               </button>
               <button
+                onClick={() => onViewChange('overview')}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  currentView === 'overview'
+                    ? 'bg-white text-blue-700 shadow-xs border border-slate-200/60'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+                title="ภาพรวมด่วน (Top 10, 4 เขื่อน, ฝน 3 วัน, PM2.5, พายุ, ภัยแล้ง)"
+              >
+                <LayoutGrid className="w-3.5 h-3.5 text-indigo-600" />
+                <span>ภาพรวม</span>
+              </button>
+              <button
                 onClick={() => onViewChange('list')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   currentView === 'list'
                     ? 'bg-white text-blue-700 shadow-xs border border-slate-200/60'
                     : 'text-slate-600 hover:text-slate-900'

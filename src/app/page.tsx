@@ -26,6 +26,8 @@ import { ProvinceStatusReport, NationwideCoverageSummary } from '@/lib/providers
 import { getAutomatedTelemetryData } from '@/lib/telemetry-service';
 import { MetricBanner } from '@/components/Dashboard/MetricBanner';
 import { ProvinceStatusCard } from '@/components/Dashboard/ProvinceStatusCard';
+import { QuickInsightsPanel } from '@/components/Dashboard/QuickInsightsPanel';
+import { InsightsApiResponse } from '@/types/insights';
 import { THAILAND_PROVINCES } from '@/data/thailand-provinces';
 import { PRACHINBURI_DISTRICTS } from '@/data/prachinburi-locations';
 import { CheckCircle2 } from 'lucide-react';
@@ -52,7 +54,9 @@ export default function HomePage() {
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [isAutoRefresh, setIsAutoRefresh] = useState<boolean>(true);
 
-  const [currentView, setCurrentView] = useState<'map' | 'list'>('map');
+  const [currentView, setCurrentView] = useState<'map' | 'overview' | 'list'>('map');
+  const [insights, setInsights] = useState<InsightsApiResponse | null>(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
   const [mobileSheetState, setMobileSheetState] = useState<BottomSheetState>('collapsed');
 
   // Selected hazard detail drawers
@@ -188,6 +192,28 @@ export default function HomePage() {
     }, 60000);
     return () => clearInterval(interval);
   }, [isAutoRefresh, fetchData]);
+
+  // Fetch unified quick insights (PM2.5, storms, 4 Chao Phraya dams, 3-day rain risk, drought watch)
+  const fetchInsights = useCallback(async () => {
+    setInsightsLoading(true);
+    try {
+      const res = await fetch('/api/insights');
+      if (res.ok) {
+        const json: InsightsApiResponse = await res.json();
+        setInsights(json);
+      }
+    } catch (err) {
+      console.error('Failed to load insights:', err);
+    } finally {
+      setInsightsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (currentView === 'overview' && !insights && !insightsLoading) {
+      fetchInsights();
+    }
+  }, [currentView, insights, insightsLoading, fetchInsights]);
 
   // Global Detail Drawer Openers
   useEffect(() => {
@@ -659,6 +685,32 @@ export default function HomePage() {
             </div>
           </main>
         </>
+      ) : currentView === 'overview' ? (
+        /* Quick Overview Bento View: Easy At-a-Glance Dashboard */
+        <main className="flex-1 w-full h-full pt-14 sm:pt-16 lg:pt-[104px] overflow-y-auto bg-slate-50">
+          <QuickInsightsPanel
+            insights={insights}
+            loading={insightsLoading}
+            stations={stations}
+            highTide={highTide}
+            selectedProvince={activeProvince}
+            onSelectStation={(s) => {
+              clearAllSelections();
+              setSelectedStation(s);
+            }}
+            onRefresh={() => {
+              fetchData(true);
+              fetchInsights();
+            }}
+            onOpenHighTide={() => {
+              if (highTide) {
+                clearAllSelections();
+                setSelectedHighTide(highTide);
+              }
+            }}
+            onGoToMap={() => setCurrentView('map')}
+          />
+        </main>
       ) : (
         /* List View: Clean Natural Scrolling */
         <main className="flex-1 w-full h-full pt-14 sm:pt-16 lg:pt-[104px] overflow-y-auto bg-slate-50">
