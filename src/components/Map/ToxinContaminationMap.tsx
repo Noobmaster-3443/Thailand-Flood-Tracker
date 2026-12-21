@@ -84,9 +84,11 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const provinceLayerRef = useRef<L.GeoJSON | null>(null);
+  const riverCasingLayerRef = useRef<L.GeoJSON | null>(null);
   const riverLayerRef = useRef<L.GeoJSON | null>(null);
   const pointLayerRef = useRef<L.LayerGroup | null>(null);
   const boundsByRiverRef = useRef<Map<string, L.LatLngBounds>>(new Map());
+  const [mapZoom, setMapZoom] = useState<number>(6);
 
   const [provincesGeoJson, setProvincesGeoJson] =
     useState<GeoJSON.FeatureCollection | null>(null);
@@ -262,12 +264,17 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
     }).addTo(map);
 
     fitThailandView(map);
+    setMapZoom(map.getZoom());
+    const onZoomEnd = () => setMapZoom(map.getZoom());
+    map.on('zoomend', onZoomEnd);
     mapRef.current = map;
 
     return () => {
+      map.off('zoomend', onZoomEnd);
       map.remove();
       mapRef.current = null;
       provinceLayerRef.current = null;
+      riverCasingLayerRef.current = null;
       riverLayerRef.current = null;
     };
   }, [fitThailandView]);
@@ -293,10 +300,54 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
     }).addTo(map);
 
     provinceLayerRef.current = layer;
+    if (riverCasingLayerRef.current) {
+      riverCasingLayerRef.current.bringToFront();
+    }
     if (riverLayerRef.current) {
       riverLayerRef.current.bringToFront();
     }
   }, [provincesGeoJson]);
+
+  const zoomScale = useMemo(
+    () => Math.max(0.85, Math.min(1.85, 0.85 + (mapZoom - 5) * 0.16)),
+    [mapZoom]
+  );
+
+  const getRiverCasingStyle = useCallback(
+    (feature?: GeoJSON.Feature): L.PathOptions => {
+      const riverTh = (feature?.properties?.th as string) || '';
+      const order = Number(feature?.properties?.o || 3);
+      const matches = recordsByRiver.get(riverTh) || [];
+
+      if (matches.length === 0) {
+        return { opacity: 0, weight: 0 };
+      }
+
+      const isSelected = selectedRecord?.riverMatchName === riverTh;
+      const matchesFilter =
+        selectedRatingFilter === 'all' || matches.some((m) => m.rating === selectedRatingFilter);
+      const query = searchQuery.trim().toLowerCase();
+      const matchesSearch =
+        !query ||
+        riverTh.toLowerCase().includes(query) ||
+        matches.some((m) => m.sourceName.toLowerCase().includes(query));
+
+      const isHighlighted = matchesFilter && matchesSearch;
+      if (!isHighlighted) {
+        return { opacity: 0, weight: 0 };
+      }
+
+      const base = isSelected ? 4.8 : order >= 5 ? 3.2 : 2.3;
+      return {
+        color: '#ffffff',
+        weight: base * zoomScale + (isSelected ? 4.5 : 3.0),
+        opacity: isSelected ? 0.98 : 0.9,
+        lineCap: 'round',
+        lineJoin: 'round',
+      };
+    },
+    [recordsByRiver, selectedRecord, selectedRatingFilter, searchQuery, zoomScale]
+  );
 
   const getRiverStyle = useCallback(
     (feature?: GeoJSON.Feature): L.PathOptions => {
@@ -306,9 +357,11 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
 
       if (matches.length === 0) {
         return {
-          color: '#94a3b8',
-          weight: order >= 5 ? 2 : 1.2,
+          color: '#93c5fd',
+          weight: (order >= 5 ? 1.6 : 1.0) * zoomScale,
           opacity: 0.45,
+          lineCap: 'round',
+          lineJoin: 'round',
         };
       }
 
@@ -325,27 +378,39 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
         matches.some((m) => m.sourceName.toLowerCase().includes(query));
 
       const isHighlighted = matchesFilter && matchesSearch;
+      const base = isSelected ? 4.8 : isHighlighted ? (order >= 5 ? 3.2 : 2.3) : 1.5;
 
       return {
         color: meta.color,
-        weight: isSelected ? 5.5 : isHighlighted ? (order >= 5 ? 3.8 : 2.8) : 1.5,
-        opacity: isHighlighted ? 0.92 : 0.2,
+        weight: base * zoomScale,
+        opacity: isHighlighted ? 0.95 : 0.18,
+        lineCap: 'round',
+        lineJoin: 'round',
       };
     },
-    [recordsByRiver, selectedRecord, selectedRatingFilter, searchQuery]
+    [recordsByRiver, selectedRecord, selectedRatingFilter, searchQuery, zoomScale]
   );
 
-  // Build river GeoJSON layer ONCE when geometry loads
+  // Build river GeoJSON layers (white casing + colored stroke) ONCE when geometry loads
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !riversGeoJson) return;
 
+    if (riverCasingLayerRef.current) {
+      riverCasingLayerRef.current.remove();
+      riverCasingLayerRef.current = null;
+    }
     if (riverLayerRef.current) {
       riverLayerRef.current.remove();
       riverLayerRef.current = null;
     }
 
     boundsByRiverRef.current.clear();
+
+    const riverCasingLayer = L.geoJSON(riversGeoJson, {
+      interactive: false,
+      style: (feature) => getRiverCasingStyle(feature),
+    }).addTo(map);
 
     const riverLayer = L.geoJSON(riversGeoJson, {
       style: (feature) => getRiverStyle(feature),
@@ -403,19 +468,26 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
       },
     }).addTo(map);
 
+    riverCasingLayerRef.current = riverCasingLayer;
     riverLayerRef.current = riverLayer;
+    riverCasingLayer.bringToFront();
     riverLayer.bringToFront();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [riversGeoJson]);
 
-  // Fast style-only update when filters, search, API data, or selection change
+  // Fast style-only update when filters, search, API data, selection, or zoom change
   useEffect(() => {
-    if (!riverLayerRef.current) return;
-    riverLayerRef.current.setStyle((feature) => getRiverStyle(feature));
-    riverLayerRef.current.bringToFront();
-  }, [getRiverStyle]);
+    if (riverCasingLayerRef.current) {
+      riverCasingLayerRef.current.setStyle((feature) => getRiverCasingStyle(feature));
+      riverCasingLayerRef.current.bringToFront();
+    }
+    if (riverLayerRef.current) {
+      riverLayerRef.current.setStyle((feature) => getRiverStyle(feature));
+      riverLayerRef.current.bringToFront();
+    }
+  }, [getRiverCasingStyle, getRiverStyle]);
 
-  // Render clickable markers for tributaries/lakes that don't have polylines in rivers-major-lite.json
+  // Render polished clickable markers for tributaries/lakes that don't have polylines in rivers-major-lite.json
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -432,6 +504,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
       if (!rec.focusCoords) continue;
       const meta = RATING_META[rec.rating];
       const isSelected = selectedRecord?.id === rec.id;
+      const isPoor = rec.rating === 'poor';
       const matchesFilter =
         selectedRatingFilter === 'all' || rec.rating === selectedRatingFilter;
       const matchesSearch =
@@ -440,13 +513,32 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
         rec.qualityLabelTh.toLowerCase().includes(query);
       const isHighlighted = matchesFilter && matchesSearch;
 
-      const marker = L.circleMarker(rec.focusCoords, {
-        radius: isSelected ? 10 : isHighlighted ? 6.5 : 4,
-        fillColor: meta.color,
-        color: isSelected ? '#0f172a' : '#ffffff',
-        weight: isSelected ? 3 : 1.5,
-        fillOpacity: isHighlighted ? 0.92 : 0.25,
-        opacity: isHighlighted ? 1 : 0.35,
+      const dotSize = isSelected ? 18 : isHighlighted ? 14 : 9;
+      const borderWidth = isSelected ? 3 : 2;
+      const outerRing = isSelected
+        ? `0 0 0 3px ${meta.color}40, 0 0 0 5px #0f172a, 0 3px 8px rgba(15,23,42,0.35)`
+        : isHighlighted
+        ? `0 0 0 3.5px ${meta.color}33, 0 2px 6px rgba(15,23,42,0.28)`
+        : `0 1px 2px rgba(15,23,42,0.18)`;
+
+      const pulseHtml =
+        isHighlighted && isPoor
+          ? `<span class="wqi-point-pulse" style="background:${meta.color};"></span>`
+          : '';
+
+      const icon = L.divIcon({
+        className: 'wqi-point-marker',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        html: `<div class="wqi-point-wrap" style="opacity:${isHighlighted ? 1 : 0.3};">
+          ${pulseHtml}
+          <span class="wqi-point-core" style="width:${dotSize}px;height:${dotSize}px;background:${meta.color};border:${borderWidth}px solid #ffffff;box-shadow:${outerRing};"></span>
+        </div>`,
+      });
+
+      const marker = L.marker(rec.focusCoords, {
+        icon,
+        zIndexOffset: isSelected ? 1000 : isHighlighted && isPoor ? 500 : isHighlighted ? 200 : 0,
       });
 
       marker.bindTooltip(
@@ -454,7 +546,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
           <div class="font-bold text-slate-900">${rec.sourceName}</div>
           <div class="text-[11px] font-extrabold" style="color:${meta.color}">WQI ${rec.wqi} (${rec.qualityLabelTh})</div>
         </div>`,
-        { direction: 'top', offset: [0, -6], opacity: 0.96 }
+        { direction: 'top', offset: [0, -10], opacity: 0.96 }
       );
 
       marker.on('click', () => handleSelectRecord(rec));
