@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Search, X, Check, Filter, RefreshCw, Radio, SlidersHorizontal, ChevronDown, Globe, Waves, AlertTriangle } from 'lucide-react';
+import { Search, X, Check, Filter, RefreshCw, Radio, SlidersHorizontal, ChevronDown, Globe, Waves, AlertTriangle, Car, CloudRain, Anchor } from 'lucide-react';
+import { formatRainMm, formatRelativeBangkokTime } from '@/lib/format/bangkok-time';
 import { DashboardFilterState, SeverityLevel } from '@/types/telemetry';
 import { DataStatus } from '@/lib/providers/types';
 import { PRACHINBURI_DISTRICTS } from '@/data/prachinburi-locations';
@@ -89,8 +90,8 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
 
   const severityOptions: { value: SeverityLevel | 'all'; label: string; dotColor: string }[] = [
     { value: 'all', label: 'ทั้งหมด', dotColor: 'bg-slate-400' },
-    { value: 'red', label: 'วิกฤต/ล้นตลิ่ง', dotColor: 'bg-red-500' },
-    { value: 'orange', label: 'เตือนภัย/จ่อล้น', dotColor: 'bg-orange-500' },
+    { value: 'red', label: 'ล้นตลิ่ง / วิกฤต', dotColor: 'bg-red-500' },
+    { value: 'orange', label: 'เตือนภัย (น้ำสูง)', dotColor: 'bg-orange-500' },
     { value: 'yellow', label: 'เฝ้าระวัง', dotColor: 'bg-amber-400' },
     { value: 'green', label: 'ปกติ', dotColor: 'bg-emerald-500' },
   ];
@@ -135,10 +136,10 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               }`}
             >
               <option value="bangkok" className="bg-white text-slate-900 font-medium">
-                📍 กรุงเทพมหานคร
+                กรุงเทพมหานคร
               </option>
               <option value="all" className="bg-white text-slate-900 font-medium">
-                🇹🇭 ทั่วประเทศ (77 จังหวัด)
+                ทั่วประเทศ (77 จังหวัด)
               </option>
               <optgroup label="ภาคกลาง" className="text-slate-800 font-semibold bg-white">
                 {THAILAND_PROVINCES.filter((p) => p.region === 'central').map((p) => (
@@ -263,10 +264,10 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               }`}
             >
               <option value="all">ทุกระดับน้ำ</option>
-              <option value="red">🚨 ล้นตลิ่ง / วิกฤต</option>
-              <option value="orange">🌊 จ่อล้น / เตือนภัย</option>
-              <option value="yellow">⚠️ เฝ้าระวัง</option>
-              <option value="green">✅ ปกติ</option>
+              <option value="red">ล้นตลิ่ง / วิกฤต</option>
+              <option value="orange">เตือนภัย (น้ำสูง)</option>
+              <option value="yellow">เฝ้าระวัง</option>
+              <option value="green">ปกติ</option>
             </select>
           </div>
 
@@ -305,7 +306,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 }`}
                 title="จุดตรวจวัดน้ำท่วมขังถนนและอุโมงค์ทางลอด กทม. (คลิกเพื่อดูหมุด)"
               >
-                <span className="text-xs">🚗</span>
+                <Car className="w-3.5 h-3.5" />
                 <span>
                   ถนนท่วม{' '}
                   <strong className="font-bold">
@@ -324,9 +325,9 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100/80 transition-all cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0"
                 title={`ฝน 24 ชม. สูงสุดที่ ${maxRainMetric.stationName} (${maxRainMetric.district}) คลิกเพื่อดูสถานี`}
               >
-                <span className="text-xs">🌧️</span>
+                <CloudRain className="w-3.5 h-3.5 text-sky-600" />
                 <span>
-                  ฝนสูงสุด <strong className="font-bold text-sky-900">{maxRainMetric.amountMm} มม.</strong>
+                  ฝนสูงสุด <strong className="font-bold text-sky-900">{formatRainMm(maxRainMetric.amountMm)} มม.</strong>
                   <span className="text-[10px] text-sky-600 font-normal ml-0.5 hidden 2xl:inline">({maxRainMetric.district})</span>
                 </span>
               </button>
@@ -348,7 +349,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 }`}
                 title={`ระดับน้ำแม่น้ำเจ้าพระยา ${chaoPhrayaMetric.stationName} (คลิกเพื่อดูสถานี)`}
               >
-                <span className="text-xs">🌊</span>
+                <Waves className="w-3.5 h-3.5" />
                 <span>
                   เจ้าพระยา{' '}
                   <strong className="font-bold">
@@ -357,7 +358,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                       : chaoPhrayaMetric.severity === 'red'
                       ? 'ล้นตลิ่ง'
                       : chaoPhrayaMetric.severity === 'orange'
-                      ? 'เฝ้าระวังสูง'
+                      ? 'น้ำสูง'
                       : chaoPhrayaMetric.severity === 'yellow'
                       ? 'เฝ้าระวัง'
                       : 'ปกติ'}
@@ -375,7 +376,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition-all cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0"
                 title="คาดการณ์น้ำทะเลหนุนสูงเจ้าพระยา ป้อมพระจุลฯ (คลิกเพื่อดูรายละเอียด)"
               >
-                <span className="text-xs">⚓</span>
+                <Anchor className="w-3.5 h-3.5 text-indigo-600" />
                 <span>
                   หนุนสูง <strong className="font-bold text-indigo-900">+{tideAlert.morningPeak} ม.</strong>
                   {tideAlert.time && (
@@ -422,7 +423,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
             >
               <Radio className={`w-3.5 h-3.5 ${isAutoRefresh ? 'text-white animate-pulse' : 'text-slate-400'}`} />
               <span className="text-[11px] leading-none whitespace-nowrap">
-                {isAutoRefresh ? 'Auto 60s' : 'Manual'}
+                {isAutoRefresh ? 'อัปเดตสด' : 'หยุดอัปเดต'}
               </span>
             </button>
 
@@ -469,7 +470,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 onChange={(e) => onFilterChange({ ...filter, district: e.target.value })}
                 className="w-full px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-semibold text-slate-700 border border-slate-200 outline-none"
               >
-                <option value="all">🌐 ทุกภูมิภาค (ทั่วประเทศ)</option>
+                <option value="all">ทุกภูมิภาค (ทั่วประเทศ)</option>
                 <option value="central">ภาคกลาง</option>
                 <option value="north">ภาคเหนือ</option>
                 <option value="northeast">ภาคตะวันออกเฉียงเหนือ (อีสาน)</option>
@@ -483,7 +484,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 onChange={(e) => onFilterChange({ ...filter, district: e.target.value })}
                 className="w-full px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-semibold text-slate-700 border border-slate-200 outline-none"
               >
-                <option value="all">📍 {isBangkok ? 'ทุกเขต' : 'ทุกอำเภอ'} ({currentProvinceObj?.name_th || 'จังหวัดนี้'})</option>
+                <option value="all">{isBangkok ? 'ทุกเขต' : 'ทุกอำเภอ'} ({currentProvinceObj?.name_th || 'จังหวัดนี้'})</option>
                 {availableDistricts && availableDistricts.length > 0 ? (
                   availableDistricts.map((d) => (
                     <option key={d} value={d}>
@@ -512,7 +513,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
             >
-              🇹🇭 ทั่วประเทศ
+              ทั่วประเทศ
             </button>
             <button
               onClick={() => handleProvinceChange('prachinburi')}
@@ -522,7 +523,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
             >
-              📍 ปราจีนบุรี
+              ปราจีนบุรี
             </button>
             <button
               onClick={() => handleProvinceChange('bangkok')}
@@ -532,7 +533,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
             >
-              📍 กทม.
+              กทม.
             </button>
             <button
               onClick={() => handleProvinceChange('ayutthaya')}
@@ -542,7 +543,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
             >
-              📍 อยุธยา
+              อยุธยา
             </button>
             <button
               onClick={() => handleProvinceChange('nakhonsawan')}
@@ -552,7 +553,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
             >
-              📍 นครสวรรค์
+              นครสวรรค์
             </button>
             <button
               onClick={() => handleProvinceChange('chiangmai')}
@@ -562,7 +563,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
             >
-              📍 เชียงใหม่
+              เชียงใหม่
             </button>
             <button
               onClick={() => handleProvinceChange('ubonratchathani')}
@@ -572,7 +573,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
             >
-              📍 อุบลราชธานี
+              อุบลราชธานี
             </button>
           </div>
 
@@ -602,7 +603,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 : thaiWaterStatus === 'STALE'
                 ? 'ข้อมูลล่าช้า สสน. (แสดงค่าล่าสุด)'
                 : 'ข้อมูลอ้างอิง สสน.'}{' '}
-              • {lastUpdated ? `อัปเดต ${new Date(lastUpdated).toLocaleTimeString('th-TH')} น.` : 'ไม่พบเวลาตรวจวัด'}
+              • {lastUpdated ? formatRelativeBangkokTime(lastUpdated) || 'ไม่พบเวลาตรวจวัด' : 'ไม่พบเวลาตรวจวัด'}
             </div>
           </div>
         </div>

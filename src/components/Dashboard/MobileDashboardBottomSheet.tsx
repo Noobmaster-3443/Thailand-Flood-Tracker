@@ -144,11 +144,13 @@ export const MobileDashboardBottomSheet: React.FC<MobileDashboardBottomSheetProp
           <div className="flex items-center gap-1.5 flex-shrink-0">
             {criticalCount > 0 ? (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500 text-white shadow-2xs animate-pulse">
-                <span>🚨 {criticalCount} ล้นตลิ่ง</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                <span>{criticalCount} ล้นตลิ่ง</span>
               </span>
             ) : warningCount > 0 ? (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white shadow-2xs">
-                <span>⚠️ {warningCount} จ่อล้น</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                <span>{warningCount} เตือนภัย</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">

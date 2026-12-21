@@ -729,7 +729,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
               : ''
             }
             <div class="text-[11px] text-blue-700 mt-2 font-medium flex items-center justify-between border-t border-slate-100 pt-1.5">
-              <span>✓ ${station.source_name_th}</span>
+              <span>${station.source_name_th}</span>
               <span class="px-1.5 py-0.2 rounded text-[9px] font-bold ${
                 station.data_status === 'LIVE' ? 'bg-emerald-100 text-emerald-800' :
                 station.data_status === 'STALE' ? 'bg-amber-100 text-amber-800' :
@@ -846,12 +846,12 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
         <div class="p-1 font-sans min-w-[240px] text-slate-800 select-text">
           <div class="font-bold text-sm text-slate-900 leading-snug">${alert.route_number} (${alert.road_name})</div>
           <div class="text-xs mt-1 ${isImpassable ? 'text-red-600 font-bold' : 'text-amber-700 font-bold'}">
-            สถานะ: ${isImpassable ? '⛔ น้ำท่วมทาง รถเล็กผ่านไม่ได้' : '⚠️ มีน้ำท่วมขัง เฝ้าระวัง'}
+            สถานะ: ${isImpassable ? 'น้ำท่วมทาง รถเล็กผ่านไม่ได้' : 'มีน้ำท่วมขัง เฝ้าระวัง'}
           </div>
           <div class="text-xs text-slate-700 mt-0.5">ระดับน้ำท่วมผิวทาง: <b>${alert.water_height_cm} ซม.</b></div>
           <div class="text-xs text-slate-600 mt-0.5">ช่วง กม.: ${alert.km_range} (${alert.district})</div>
           <div class="text-[11px] text-blue-700 mt-2 font-medium border-t border-slate-100 pt-1.5">
-            ✓ ${alert.source_name_th}
+            ${alert.source_name_th}
           </div>
 
           <button 
@@ -976,7 +976,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
             <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-1.5">
               <div>
                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  ${isTunnel ? '🚇 อุโมงค์ทางลอด (Underpass)' : '🛣️ ผิวจราจร กทม. (Road Sensor)'}
+                  ${isTunnel ? 'อุโมงค์ทางลอด (Underpass)' : 'ผิวจราจร กทม. (Road Sensor)'}
                 </div>
                 <div class="font-bold text-sm text-slate-900 leading-snug mt-0.5">${sensor.name}</div>
               </div>
@@ -1004,7 +1004,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
             </div>
 
             <div class="text-[10px] text-blue-700 mt-2 font-medium flex items-center justify-between border-t border-slate-100 pt-1.5">
-              <span>✓ สำนักการระบายน้ำ กทม. (BMA DDS)</span>
+              <span>สำนักการระบายน้ำ กทม. (BMA DDS)</span>
               <span class="font-mono text-slate-400">${sensor.id}</span>
             </div>
           </div>
@@ -1066,7 +1066,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
           <div class="text-xs text-cyan-800 font-bold mt-1">ความจุน้ำ: ${dam.capacity_percentage}% (${dam.current_storage_mcm} ล้าน ลบ.ม.)</div>
           <div class="text-xs text-slate-600 mt-0.5">ระบายน้ำ: <b>${dam.outflow_mcm_day}</b> ล้าน ลบ.ม./วัน</div>
           <div class="text-[11px] text-cyan-700 mt-2 font-medium flex items-center justify-between border-t border-slate-100 pt-1.5">
-            <span>✓ ${dam.agency}</span>
+            <span>${dam.agency}</span>
             <span class="px-1.5 py-0.2 rounded text-[9px] font-bold ${
               dam.data_status === 'LIVE' ? 'bg-emerald-100 text-emerald-800' :
               dam.data_status === 'STALE' ? 'bg-amber-100 text-amber-800' :
@@ -1141,7 +1141,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
           <div class="text-xs text-rose-600 font-bold mt-1">${alert.severity_label}</div>
           <div class="text-xs text-slate-700 mt-0.5">ฝนสะสมยอดเขา: <b>${alert.rain_mountain_24h_mm} มม.</b></div>
           <div class="text-[11px] text-rose-700 mt-2 font-medium border-t border-slate-100 pt-1.5">
-            ✓ ${alert.agency}
+            ${alert.agency}
           </div>
 
           <button 
@@ -1185,7 +1185,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
               <svg class="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
             </div>
             <span class="text-[11px] font-bold text-white tracking-wide leading-none whitespace-nowrap">
-              ⛺ ${shelter.name.replace('ศูนย์พักพิง', '').replace('ศูนย์อพยพ', '').trim()}
+              ${shelter.name.replace('ศูนย์พักพิง', '').replace('ศูนย์อพยพ', '').trim()}
             </span>
           </div>
           <div class="w-2 h-2 -mt-1 rotate-45 bg-emerald-900/95 border-r border-b border-emerald-400/40"></div>
@@ -1209,10 +1209,10 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       const popupHtml = `
         <div class="p-1 font-sans min-w-[240px] text-slate-800 select-text">
           <div class="font-bold text-sm text-slate-900 leading-snug">${shelter.name}</div>
-          <div class="text-xs text-emerald-700 font-bold mt-1">✓ เปิดรองรับผู้อพยพ (${shelter.current_occupancy}/${shelter.capacity_persons} คน)</div>
+          <div class="text-xs text-emerald-700 font-bold mt-1">เปิดรองรับผู้อพยพ (${shelter.current_occupancy}/${shelter.capacity_persons} คน)</div>
           <div class="text-xs text-slate-600 mt-0.5">โทร: <b>${shelter.contact_phone}</b></div>
           <div class="text-[11px] text-emerald-800 mt-2 font-medium border-t border-slate-100 pt-1.5 flex items-center justify-between">
-            <span>✓ ศูนย์พักพิง ปภ. (${shelterProvName})</span>
+            <span>ศูนย์พักพิง ปภ. (${shelterProvName})</span>
             <span class="text-[10px] text-slate-500">${shelter.district || ''}</span>
           </div>
 
@@ -1426,7 +1426,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
                 onClick={() => setIsLayersOpen(false)}
                 className="text-slate-500 hover:text-slate-800 text-xs px-2 py-1 rounded-lg bg-slate-100 font-bold"
               >
-                ✕ ปิด
+                ปิด
               </button>
             </div>
 
@@ -1707,19 +1707,19 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
                 <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-700">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-red-500 flex-shrink-0"></span>
-                    <span>🚨 วิกฤต/ล้นตลิ่ง</span>
+                    <span>ล้นตลิ่ง / วิกฤต</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-orange-500 flex-shrink-0"></span>
-                    <span>🌊 เตือนภัย/จ่อล้น</span>
+                    <span>เตือนภัย (น้ำสูง)</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-400 flex-shrink-0"></span>
-                    <span>⚠️ เฝ้าระวัง</span>
+                    <span>เฝ้าระวัง</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 flex-shrink-0"></span>
-                    <span>✅ ปกติ</span>
+                    <span>ปกติ</span>
                   </div>
                 </div>
               </div>
@@ -1754,24 +1754,24 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
                 <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-700">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-cyan-600 flex-shrink-0"></span>
-                    <span>🏞️ เขื่อน/อ่างฯ</span>
+                    <span>เขื่อน/อ่างฯ</span>
                   </div>
                   {SHOW_STATIC_FLASH_FLOOD_ALERTS && (
                     <div className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse flex-shrink-0"></span>
-                      <span>⛰️ น้ำป่าหลาก</span>
+                      <span>น้ำป่าหลาก</span>
                     </div>
                   )}
                   {SHOW_STATIC_SHELTERS && (
                     <div className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 flex-shrink-0"></span>
-                      <span>⛺ ศูนย์พักพิง</span>
+                      <span>ศูนย์พักพิง</span>
                     </div>
                   )}
                   {SHOW_STATIC_HIGHWAY_ALERTS && (
                     <div className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-amber-500 flex-shrink-0"></span>
-                      <span>🚧 ทางหลวงท่วม</span>
+                      <span>ทางหลวงท่วม</span>
                     </div>
                   )}
                 </div>

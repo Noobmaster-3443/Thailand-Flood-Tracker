@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { ProvinceStatusReport, NationwideCoverageSummary, DataStatus } from '@/lib/providers/types';
 import { THAILAND_PROVINCES } from '@/data/thailand-provinces';
-import { formatBangkokDateTime } from '@/lib/format/bangkok-time';
+import { formatRelativeBangkokTime, formatRainMm } from '@/lib/format/bangkok-time';
 
 interface ProvinceStatusCardProps {
   selectedProvince: string;
@@ -234,13 +234,20 @@ export const ProvinceStatusCard: React.FC<ProvinceStatusCardProps> = ({
           </div>
         </div>
 
-        {report?.observedAt && formatBangkokDateTime(report.observedAt) && (
+        {report?.observedAt && formatRelativeBangkokTime(report.observedAt) && (
           <div className="flex items-center gap-1 text-[11px] text-slate-500 self-start sm:self-center flex-shrink-0">
             <Clock className="w-3 h-3 text-slate-400" />
-            <span>ตรวจวัด: {formatBangkokDateTime(report.observedAt)} น.</span>
+            <span>{formatRelativeBangkokTime(report.observedAt)}</span>
           </div>
         )}
       </div>
+
+      {/* Plain-language summary */}
+      {report?.summaryTh && (
+        <p className="text-xs sm:text-sm text-slate-800 font-medium leading-relaxed pt-0.5">
+          {report.summaryTh}
+        </p>
+      )}
 
       {/* Summary of watched stations / reasons */}
       <div className="space-y-1 pt-0.5">
@@ -267,22 +274,26 @@ export const ProvinceStatusCard: React.FC<ProvinceStatusCardProps> = ({
       {/* Quick Metrics Pills */}
       {report && report.metrics && (
         <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-black/5 text-[11px]">
-          <span className="px-2 py-0.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700 font-medium">
-            🌊 สถานีน้ำ/ฝน: <b>{report.metrics.stationCount}</b> แห่ง
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700 font-medium">
+            <Waves className="w-3 h-3 text-blue-600" />
+            <span>สถานีน้ำ/ฝน: <b>{report.metrics.stationCount}</b> แห่ง</span>
           </span>
           {report.metrics.maxRain24h > 0 && (
-            <span className="px-2 py-0.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700 font-medium">
-              🌧️ ฝนสูงสุด: <b>{report.metrics.maxRain24h.toFixed(1)}</b> มม.
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700 font-medium">
+              <CloudRain className="w-3 h-3 text-sky-600" />
+              <span>ฝนสูงสุด: <b>{formatRainMm(report.metrics.maxRain24h)}</b> มม.</span>
             </span>
           )}
           {report.metrics.damStoragePercent !== undefined && (
-            <span className="px-2 py-0.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700 font-medium">
-              🏞️ ความจุเขื่อน: <b>{report.metrics.damStoragePercent}%</b>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700 font-medium">
+              <Gauge className="w-3 h-3 text-cyan-600" />
+              <span>ความจุเขื่อน: <b>{Math.round(report.metrics.damStoragePercent)}%</b></span>
             </span>
           )}
           {report.metrics.impassableRoadCount > 0 && (
-            <span className="px-2 py-0.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700 font-medium">
-              🚧 ทางขาด/ท่วมทาง: <b>{report.metrics.impassableRoadCount}</b> จุด
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700 font-medium">
+              <Car className="w-3 h-3 text-amber-600" />
+              <span>ทางขาด/ท่วมทาง: <b>{report.metrics.impassableRoadCount}</b> จุด</span>
             </span>
           )}
         </div>

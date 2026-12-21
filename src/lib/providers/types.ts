@@ -33,6 +33,7 @@ export interface ProvinceStatusReport {
   regionTh: string;
   status: ProvinceFloodStatus;
   statusLabelTh: string;
+  summaryTh?: string;
   dataFreshness: DataStatus;
   evidence: string[];
   metrics: {
