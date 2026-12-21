@@ -493,7 +493,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
         dot: 'bg-blue-500 animate-pulse',
         bg: 'bg-blue-50 text-blue-700 border-blue-200',
         label: 'กำลังเชื่อมต่อ คพ....',
-        shortLabel: 'คพ....',
+        shortLabel: 'กำลังเชื่อมต่อ คพ....',
       };
     }
     if (apiFetchState === 'success') {
@@ -502,21 +502,21 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
           dot: 'bg-sky-500',
           bg: 'bg-sky-50 text-sky-700 border-sky-200',
           label: 'ข้อมูล คพ. 2568',
-          shortLabel: 'คพ. 2568',
+          shortLabel: 'คพ. 2568 • ข้อมูลอ้างอิง',
         };
       }
       return {
-        dot: 'bg-emerald-500',
+        dot: 'bg-emerald-500 animate-pulse',
         bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         label: 'API สด (คพ.)',
-        shortLabel: 'คพ. สด',
+        shortLabel: 'API เชื่อมต่อแล้ว • คพ.',
       };
     }
     return {
       dot: 'bg-red-500',
       bg: 'bg-red-50 text-red-700 border-red-200',
       label: 'API ขัดข้อง',
-      shortLabel: 'ขัดข้อง',
+      shortLabel: 'API ขัดข้อง',
     };
   })();
 
@@ -822,7 +822,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
             <button
               type="button"
               onClick={() => setIsApiModalOpen(true)}
-              className="sm:hidden inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 cursor-pointer mt-0.5"
+              className={`sm:hidden inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold border cursor-pointer mt-0.5 max-w-full ${apiBadge.bg}`}
               title="คลิกเพื่อดูรายละเอียด API กรมควบคุมมลพิษ"
             >
               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${apiBadge.dot}`} />
