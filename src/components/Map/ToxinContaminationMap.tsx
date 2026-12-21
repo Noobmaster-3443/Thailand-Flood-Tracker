@@ -493,6 +493,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
         dot: 'bg-blue-500 animate-pulse',
         bg: 'bg-blue-50 text-blue-700 border-blue-200',
         label: 'กำลังเชื่อมต่อ คพ....',
+        shortLabel: 'คพ....',
       };
     }
     if (apiFetchState === 'success') {
@@ -501,18 +502,21 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
           dot: 'bg-sky-500',
           bg: 'bg-sky-50 text-sky-700 border-sky-200',
           label: 'ข้อมูล คพ. 2568',
+          shortLabel: 'คพ. 2568',
         };
       }
       return {
         dot: 'bg-emerald-500',
         bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         label: 'API สด (คพ.)',
+        shortLabel: 'คพ. สด',
       };
     }
     return {
       dot: 'bg-red-500',
       bg: 'bg-red-50 text-red-700 border-red-200',
       label: 'API ขัดข้อง',
+      shortLabel: 'ขัดข้อง',
     };
   })();
 
@@ -796,25 +800,34 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
             <span className="hidden sm:inline">แผนที่ระดับน้ำ</span>
           </button>
 
-          <div className="w-8 h-8 rounded-xl bg-blue-600/10 border border-blue-500/30 flex items-center justify-center shrink-0">
+          <div className="hidden sm:flex w-8 h-8 rounded-xl bg-blue-600/10 border border-blue-500/30 items-center justify-center shrink-0">
             <Waves className="w-4 h-4 text-blue-600" />
           </div>
 
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
                 คุณภาพน้ำผิวดิน (WQI)
               </span>
               <button
                 type="button"
                 onClick={() => setIsApiModalOpen(true)}
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer shrink-0 ${apiBadge.bg}`}
+                className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer shrink-0 ${apiBadge.bg}`}
                 title="คลิกเพื่อดูรายละเอียด API กรมควบคุมมลพิษ"
               >
                 <span className={`w-2 h-2 rounded-full ${apiBadge.dot}`} />
                 <span>{apiBadge.label}</span>
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => setIsApiModalOpen(true)}
+              className="sm:hidden inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 cursor-pointer mt-0.5"
+              title="คลิกเพื่อดูรายละเอียด API กรมควบคุมมลพิษ"
+            >
+              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${apiBadge.dot}`} />
+              <span className="truncate">{apiBadge.shortLabel}</span>
+            </button>
             <p className="text-[10px] text-slate-500 truncate hidden sm:block">
               กรมควบคุมมลพิษ (PCD)
               {apiData?.resourceName ? ` • ${apiData.resourceName}` : ''}
@@ -824,11 +837,11 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
         </div>
 
         {/* Right Action Buttons */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => fitThailandView(mapRef.current)}
-            className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center cursor-pointer"
             title="ซูมดูประเทศไทยทั้งหมด"
             aria-label="ซูมดูประเทศไทยทั้งหมด"
           >
@@ -839,7 +852,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
             type="button"
             onClick={() => fetchWaterQualityData(true)}
             disabled={apiFetchState === 'loading'}
-            className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center cursor-pointer disabled:opacity-50"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center cursor-pointer disabled:opacity-50"
             title="รีเฟรชข้อมูล API"
             aria-label="รีเฟรชข้อมูล API"
           >
@@ -851,7 +864,7 @@ export const ToxinContaminationMap: React.FC<ToxinContaminationMapProps> = ({
           <button
             type="button"
             onClick={() => setIsGuideModalOpen(true)}
-            className="h-9 px-2.5 sm:px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer shadow-sm"
+            className="h-8 sm:h-9 px-2 sm:px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer shadow-sm"
             title="เกณฑ์ดัชนีคุณภาพน้ำ WQI"
           >
             <Info className="w-4 h-4 shrink-0" />
