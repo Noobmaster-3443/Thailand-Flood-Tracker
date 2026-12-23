@@ -3,7 +3,7 @@ import { fetchNormalizedBkkRoadFloods } from '@/lib/providers/bkk-road-flood';
 import { BkkRoadFloodApiResponse } from '@/types/bkk-road-flood';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 300; // 5-minute ISR/caching
+export const revalidate = 0;
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
         headers: {
           ...CORS_HEADERS,
           'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+          'Cache-Control': 'public, max-age=0, s-maxage=60, must-revalidate',
         },
       });
     }
@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
       headers: {
         ...CORS_HEADERS,
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+        'Cache-Control': 'public, max-age=0, s-maxage=60, must-revalidate',
         'X-Data-Source': source,
       },
     });

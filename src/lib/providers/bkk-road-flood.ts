@@ -1,5 +1,6 @@
 import { BkkRoadFloodSensor, BkkSensorStatus, BkkSensorType } from '@/types/bkk-road-flood';
 import bmaProfilesDataset from '@/data/bma-sensor-profiles.json';
+import { getWithCache } from '@/lib/cache/server-cache';
 
 const POP_ROADS_URL = 'https://flood.pop.in.th/api_roads.php';
 const BMA_RECORD_URL = 'https://floodbangkok.bangkok.go.th/api/flood/dashboard/last-record?limit=350';
@@ -163,7 +164,7 @@ async function fetchDirectBmaRoadFloodFallback(timeoutMs: number): Promise<{
         'Referer': 'https://floodbangkok.bangkok.go.th/',
         'Accept': 'application/json',
       },
-      next: { revalidate: 180 },
+      cache: 'no-store',
       signal: controller.signal,
     });
     clearTimeout(timer);
@@ -236,9 +237,9 @@ async function fetchDirectBmaRoadFloodFallback(timeoutMs: number): Promise<{
 }
 
 /**
- * Fetches and normalizes Bangkok road & underpass flood sensor data.
+ * Fetches and normalizes Bangkok road & underpass flood sensor data without Next.js Data Cache.
  */
-export async function fetchNormalizedBkkRoadFloods(timeoutMs: number = 8000): Promise<{
+async function fetchNormalizedBkkRoadFloodsUncached(timeoutMs: number = 8000): Promise<{
   sensors: BkkRoadFloodSensor[];
   updatedAt: string | null;
   source: string;
@@ -252,7 +253,7 @@ export async function fetchNormalizedBkkRoadFloods(timeoutMs: number = 8000): Pr
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ThailandFloodTracker/2.0',
         'Accept': 'application/json',
       },
-      next: { revalidate: 300 },
+      cache: 'no-store',
       signal: controller.signal,
     });
     clearTimeout(timer);
@@ -302,4 +303,42 @@ export async function fetchNormalizedBkkRoadFloods(timeoutMs: number = 8000): Pr
       source: 'BMA DDS (Static Verified Profiles)',
     };
   }
+}
+
+const BKK_ROAD_CACHE_KEY = 'bkk-road-flood';
+const BKK_ROAD_CACHE_TTL_SECONDS = 180; // 3 minutes blocking in-memory cache
+
+/**
+ * Fetches Bangkok road & underpass flood sensor data using blocking in-memory cache.
+ * When the cache expires, this waits for fresh upstream data before returning instead of
+ * serving stale overnight observations via stale-while-revalidate.
+ */
+export async function fetchNormalizedBkkRoadFloods(timeoutMs: number = 8000): Promise<{
+  sensors: BkkRoadFloodSensor[];
+  updatedAt: string | null;
+  source: string;
+}> {
+  const cached = await getWithCache<BkkRoadFloodSensor[]>(
+    BKK_ROAD_CACHE_KEY,
+    async () => {
+      const result = await fetchNormalizedBkkRoadFloodsUncached(timeoutMs);
+      const hasLiveSensors = result.sensors.some((s) => s.status !== 'offline');
+      return {
+        data: result.sensors,
+        source: result.source,
+        sourceAgency: 'BMA',
+        status: hasLiveSensors ? 'LIVE' : 'UNAVAILABLE',
+        fetchedAt: new Date().toISOString(),
+        observedAt: result.updatedAt,
+        error: hasLiveSensors ? undefined : 'No live BKK road sensor readings available',
+      };
+    },
+    { ttlSeconds: BKK_ROAD_CACHE_TTL_SECONDS }
+  );
+
+  return {
+    sensors: cached.data ?? [],
+    updatedAt: cached.observedAt,
+    source: cached.source,
+  };
 }
