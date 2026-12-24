@@ -1,14 +1,22 @@
 import { DataStatus } from '@/lib/providers/types';
 
 export type AirQualityLevel = 'very_good' | 'good' | 'moderate' | 'sensitive' | 'unhealthy';
+export type AirQualityScale = 'TH_AQI' | 'US_AQI';
 
 export interface AirQualityStation {
   stationId: string;
   nameTh: string;
   areaTh: string;
   provinceTh: string;
-  pm25: number;
   aqi: number;
+  aqiScale: AirQualityScale;
+  dominantParam: string | null;
+  dominantLabelTh: string;
+  dominantValue: number | null;
+  dominantUnit: string;
+  pm25: number | null;
+  pm10: number | null;
+  o3: number | null;
   level: AirQualityLevel;
   levelLabelTh: string;
   colorClass: string;
@@ -18,9 +26,15 @@ export interface AirQualityStation {
 export interface AirQualitySummary {
   status: DataStatus;
   source: string;
+  isFallback: boolean;
+  aqiScale: AirQualityScale;
   observedAt: string | null;
   totalStations: number;
+  averageAqi: number | null;
   averagePm25: number | null;
+  overallLevel: AirQualityLevel | null;
+  overallLabelTh: string | null;
+  overallColorClass: string | null;
   maxStation: AirQualityStation | null;
   topWorst: AirQualityStation[];
   topCleanest: AirQualityStation[];
