@@ -131,7 +131,7 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
         {/* 1. จุดล้นตลิ่ง (Critical) */}
         <div
           onClick={() => onFilterSeverity && onFilterSeverity('red')}
-          className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
+          className={`flex flex-col justify-between min-h-[82px] p-2.5 rounded-xl border transition-colors cursor-pointer ${
             overflowStations.length > 0
               ? 'bg-red-50/40 border-red-300 hover:border-red-400'
               : 'bg-slate-50/60 border-slate-200 hover:border-slate-300'
@@ -143,22 +143,20 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
             </span>
             <Waves className={`w-3.5 h-3.5 flex-shrink-0 ${overflowStations.length > 0 ? 'text-red-600' : 'text-slate-400'}`} />
           </div>
-          <div className="mt-1.5 flex flex-col gap-0.5">
+          <div className="mt-1.5 space-y-0.5">
             {activeStations.length === 0 ? (
               <span className="text-xs sm:text-sm font-semibold text-slate-500 leading-tight">
                 ไม่มีข้อมูลสด
               </span>
             ) : (
               <>
-                <div className={`text-lg sm:text-xl font-bold tabular-nums leading-none ${overflowStations.length > 0 ? 'text-red-700' : 'text-slate-500'}`}>
-                  {overflowStations.length}
-                  <span className="text-[11px] font-normal text-slate-500 ml-1">สถานี</span>
+                <div className={`inline-flex items-baseline gap-1 font-bold tabular-nums leading-none ${overflowStations.length > 0 ? 'text-red-700' : 'text-slate-500'}`}>
+                  <span className="text-xl">{overflowStations.length}</span>
+                  <span className="text-[11px] font-normal text-slate-500">สถานี</span>
                 </div>
-                {overflowStations[0] && (
-                  <span className="text-[10px] font-medium text-red-700 truncate">
-                    {overflowStations[0].station_code}
-                  </span>
-                )}
+                <div className={`text-[10px] truncate ${overflowStations[0] ? 'font-medium text-red-700' : 'text-emerald-700 font-medium'}`}>
+                  {overflowStations[0] ? overflowStations[0].station_code : 'ปกติ'}
+                </div>
               </>
             )}
           </div>
@@ -167,7 +165,7 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
         {/* 2. จุดจ่อล้น / เตือนภัย */}
         <div
           onClick={() => onFilterSeverity && onFilterSeverity('orange')}
-          className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
+          className={`flex flex-col justify-between min-h-[82px] p-2.5 rounded-xl border transition-colors cursor-pointer ${
             warningStations.length > 0
               ? 'bg-amber-50/50 border-amber-300 hover:border-amber-400'
               : 'bg-slate-50/60 border-slate-200 hover:border-slate-300'
@@ -179,20 +177,20 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
             </span>
             <AlertTriangle className={`w-3.5 h-3.5 flex-shrink-0 ${warningStations.length > 0 ? 'text-amber-600' : 'text-slate-400'}`} />
           </div>
-          <div className="mt-1.5 flex flex-col gap-0.5">
+          <div className="mt-1.5 space-y-0.5">
             {activeStations.length === 0 ? (
               <span className="text-xs sm:text-sm font-semibold text-slate-500 leading-tight">
                 ไม่มีข้อมูลสด
               </span>
             ) : (
               <>
-                <div className={`text-lg sm:text-xl font-bold tabular-nums leading-none ${warningStations.length > 0 ? 'text-slate-900' : 'text-slate-500'}`}>
-                  {warningStations.length}
-                  <span className="text-[11px] font-normal text-slate-500 ml-1">จุด</span>
+                <div className={`inline-flex items-baseline gap-1 font-bold tabular-nums leading-none ${warningStations.length > 0 ? 'text-slate-900' : 'text-slate-500'}`}>
+                  <span className="text-xl">{warningStations.length}</span>
+                  <span className="text-[11px] font-normal text-slate-500">จุด</span>
                 </div>
-                <span className="text-[10px] text-slate-500 truncate">
-                  {warningStations[0] ? `อ.${warningStations[0].district}` : 'เฝ้าระวัง'}
-                </span>
+                <div className="text-[10px] text-slate-500 truncate">
+                  {warningStations[0] ? `อ.${warningStations[0].district}` : 'ปกติ'}
+                </div>
               </>
             )}
           </div>
@@ -201,7 +199,7 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
         {/* 3. ถนนถูกตัดขาด / รถเล็กผ่านไม่ได้ */}
         <div
           onClick={() => onFilterRoad && onFilterRoad()}
-          className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
+          className={`flex flex-col justify-between min-h-[82px] p-2.5 rounded-xl border transition-colors cursor-pointer ${
             impassableRoads.length > 0
               ? 'bg-amber-50/50 border-amber-300 hover:border-amber-400'
               : 'bg-slate-50/60 border-slate-200 hover:border-slate-300'
@@ -216,14 +214,14 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
               DOH
             </span>
           </div>
-          <div className="mt-1.5 flex flex-col gap-0.5">
-            <div className={`text-lg sm:text-xl font-bold tabular-nums leading-none ${impassableRoads.length > 0 ? 'text-slate-900' : 'text-slate-500'}`}>
-              {impassableRoads.length}
-              <span className="text-[11px] font-normal text-slate-500 ml-1">จุดทางขาด</span>
+          <div className="mt-1.5 space-y-0.5">
+            <div className={`inline-flex items-baseline gap-1 font-bold tabular-nums leading-none ${impassableRoads.length > 0 ? 'text-slate-900' : 'text-slate-500'}`}>
+              <span className="text-xl">{impassableRoads.length}</span>
+              <span className="text-[11px] font-normal text-slate-500">จุดทางขาด</span>
             </div>
-            <span className={`text-[10px] font-medium truncate ${impassableRoads.length > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+            <div className={`text-[10px] font-medium truncate ${impassableRoads.length > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
               {impassableRoads[0] ? impassableRoads[0].route_number : (highwayAlerts[0] ? highwayAlerts[0].route_number : 'ปกติ')}
-            </span>
+            </div>
           </div>
         </div>
 
@@ -233,41 +231,41 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
           return (
             <div
               onClick={() => onFilterRoad && onFilterRoad()}
-              className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
+              className={`flex flex-col justify-between min-h-[82px] p-2.5 rounded-xl border transition-colors cursor-pointer ${
                 floodedCount > 0
                   ? 'bg-amber-50/50 border-amber-300 hover:border-amber-400'
                   : 'bg-slate-50/60 border-slate-200 hover:border-blue-300'
               }`}
             >
               <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs">
-                <span className="font-semibold text-slate-700 flex items-center gap-1 truncate">
+                <span className="font-semibold text-slate-700 flex items-center gap-1 min-w-0">
                   <Car className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
-                  <span className="truncate">เซนเซอร์ถนน กทม.</span>
+                  <span className="truncate">เซนเซอร์ กทม.</span>
                 </span>
                 <span className="text-[9px] font-semibold text-blue-700 bg-white border border-blue-200/80 px-1 py-0.5 rounded flex-shrink-0 leading-none">
                   BMA
                 </span>
               </div>
-              <div className="mt-1.5 flex flex-col gap-0.5">
-                <div className="text-lg sm:text-xl font-bold tabular-nums text-slate-900 leading-none">
-                  {bmaRoadSensors.length}
-                  <span className="text-[11px] font-normal text-slate-500 ml-1">จุดตรวจ</span>
+              <div className="mt-1.5 space-y-0.5">
+                <div className="inline-flex items-baseline gap-1 font-bold tabular-nums text-slate-900 leading-none">
+                  <span className="text-xl">{bmaRoadSensors.length}</span>
+                  <span className="text-[11px] font-normal text-slate-500">จุดตรวจ</span>
                 </div>
-                <span className={`text-[10px] font-medium ${floodedCount > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+                <div className={`text-[10px] font-medium ${floodedCount > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
                   {floodedCount > 0 ? `ท่วม ${floodedCount} จุด` : 'ปกติทุกจุด'}
-                </span>
+                </div>
               </div>
             </div>
           );
         })() : (
           <div
             onClick={() => activeDam && onOpenDam && onOpenDam(activeDam)}
-            className={`p-2.5 rounded-xl border transition-colors ${
+            className={`flex flex-col justify-between min-h-[82px] p-2.5 rounded-xl border transition-colors ${
               activeDam ? 'bg-slate-50/60 border-slate-200 hover:border-cyan-300 cursor-pointer' : 'bg-slate-50/40 border-slate-200 opacity-80 cursor-default'
             }`}
           >
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs">
-              <span className="font-semibold text-slate-700 flex items-center gap-1 truncate">
+              <span className="font-semibold text-slate-700 flex items-center gap-1 min-w-0">
                 <Gauge className="w-3.5 h-3.5 text-cyan-600 flex-shrink-0" />
                 <span className="truncate">{activeDam ? activeDam.name_th : 'เขื่อนในพื้นที่'}</span>
               </span>
@@ -275,16 +273,16 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
                 {activeDam ? `${activeDam.capacity_percentage}%` : 'RID'}
               </span>
             </div>
-            <div className="mt-1.5 flex flex-col gap-0.5">
-              <div className="text-lg sm:text-xl font-bold tabular-nums text-slate-900 leading-none">
-                {activeDam ? activeDam.current_storage_mcm : '-'}
-                <span className="text-[11px] font-normal text-slate-500 ml-1">
+            <div className="mt-1.5 space-y-0.5">
+              <div className="inline-flex items-baseline gap-1 font-bold tabular-nums text-slate-900 leading-none">
+                <span className="text-xl">{activeDam ? activeDam.current_storage_mcm : '-'}</span>
+                <span className="text-[11px] font-normal text-slate-500">
                   {activeDam ? 'ล้าน ลบ.ม.' : 'ไม่มีเขื่อนใหญ่'}
                 </span>
               </div>
-              <span className="text-[10px] text-slate-500 truncate">
+              <div className="text-[10px] text-slate-500 truncate">
                 {activeDam ? `ระบาย ${activeDam.outflow_mcm_day} ลบ.ม./วัน` : 'ปกติ'}
-              </span>
+              </div>
             </div>
           </div>
         )}

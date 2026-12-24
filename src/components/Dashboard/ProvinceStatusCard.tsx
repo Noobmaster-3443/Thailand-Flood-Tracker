@@ -36,52 +36,59 @@ export const ProvinceStatusCard: React.FC<ProvinceStatusCardProps> = ({
   const isNationwide = selectedProvince === 'all';
   const currentProvinceObj = THAILAND_PROVINCES.find((p) => p.id === selectedProvince);
 
-  // Status visual themes (flat surface + semantic left accent bar)
+  // Status visual themes (crisp white card + inner straight semantic accent bar)
   const statusThemes = {
     CRITICAL: {
-      bg: 'bg-white border-slate-200 border-l-4 border-l-red-600 text-slate-900',
+      bg: 'bg-white border-slate-200 text-slate-900',
+      bar: 'bg-red-600',
       badgeBg: 'bg-red-600 text-white',
       dot: 'bg-red-600',
       iconColor: 'text-red-600',
       icon: ShieldAlert,
     },
     FLOODING: {
-      bg: 'bg-white border-slate-200 border-l-4 border-l-orange-600 text-slate-900',
+      bg: 'bg-white border-slate-200 text-slate-900',
+      bar: 'bg-orange-600',
       badgeBg: 'bg-orange-600 text-white',
       dot: 'bg-orange-600',
       iconColor: 'text-orange-600',
       icon: AlertTriangle,
     },
     WARNING: {
-      bg: 'bg-white border-slate-200 border-l-4 border-l-amber-500 text-slate-900',
+      bg: 'bg-white border-slate-200 text-slate-900',
+      bar: 'bg-amber-500',
       badgeBg: 'bg-amber-500 text-white',
       dot: 'bg-amber-500',
       iconColor: 'text-amber-600',
       icon: AlertTriangle,
     },
     WATCH: {
-      bg: 'bg-white border-slate-200 border-l-4 border-l-yellow-500 text-slate-900',
+      bg: 'bg-white border-slate-200 text-slate-900',
+      bar: 'bg-yellow-500',
       badgeBg: 'bg-yellow-500 text-slate-950',
       dot: 'bg-yellow-500',
       iconColor: 'text-yellow-600',
       icon: AlertTriangle,
     },
     NORMAL: {
-      bg: 'bg-white border-slate-200 border-l-4 border-l-emerald-500 text-slate-900',
+      bg: 'bg-white border-slate-200 text-slate-900',
+      bar: 'bg-emerald-500',
       badgeBg: 'bg-emerald-600 text-white',
       dot: 'bg-emerald-500',
       iconColor: 'text-emerald-600',
       icon: CheckCircle2,
     },
     UNKNOWN: {
-      bg: 'bg-slate-50 border-slate-200 border-l-4 border-l-slate-400 text-slate-800',
+      bg: 'bg-slate-50 border-slate-200 text-slate-800',
+      bar: 'bg-slate-400',
       badgeBg: 'bg-slate-600 text-white',
       dot: 'bg-slate-400',
       iconColor: 'text-slate-500',
       icon: HelpCircle,
     },
     UNAVAILABLE: {
-      bg: 'bg-slate-50 border-slate-200 border-l-4 border-l-slate-400 text-slate-800',
+      bg: 'bg-slate-50 border-slate-200 text-slate-800',
+      bar: 'bg-slate-400',
       badgeBg: 'bg-slate-600 text-white',
       dot: 'bg-slate-400',
       iconColor: 'text-slate-500',
@@ -218,9 +225,10 @@ export const ProvinceStatusCard: React.FC<ProvinceStatusCardProps> = ({
   const StatusIcon = theme.icon;
 
   return (
-    <div className={`rounded-xl px-3.5 py-3 border space-y-2.5 font-sans transition-colors ${theme.bg}`}>
+    <div className={`relative overflow-hidden rounded-xl pl-4 pr-3.5 py-3 border space-y-2.5 font-sans transition-colors ${theme.bg}`}>
+      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${theme.bar}`} />
       {/* Header */}
-      <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-100">
+      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="font-semibold text-sm sm:text-base text-slate-900 leading-tight">
