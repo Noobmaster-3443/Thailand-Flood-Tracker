@@ -43,6 +43,9 @@ import {
   ChevronDown,
   ChevronUp,
   Droplets,
+  X,
+  ExternalLink,
+  Map as MapIcon,
 } from 'lucide-react';
 import { RadarAnimationPlayer } from './RadarAnimationPlayer';
 import { fetchRainRadarFrames } from '@/lib/weather-service';
@@ -1420,254 +1423,469 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
             className="fixed inset-0 bg-slate-900/30 z-[780] sm:hidden"
             onClick={() => setIsLayersOpen(false)}
           />
-          <div className="fixed top-[118px] inset-x-3 sm:inset-x-auto sm:right-4 sm:top-[64px] z-[800] bg-white rounded-2xl shadow-2xl border border-slate-200/90 p-3.5 space-y-3 text-xs text-slate-700 sm:w-80 max-w-sm animate-in fade-in slide-in-from-top-2 duration-200 max-h-[62vh] overflow-y-auto">
-            <div className="text-xs font-bold text-slate-800 pb-2 border-b border-slate-100 flex items-center justify-between">
-              <span className="flex items-center gap-1.5 font-extrabold text-sm text-slate-900">
-                <Layers className="w-4 h-4 text-blue-600" />
-                <span>ชั้นข้อมูลแผนที่</span>
-              </span>
-              <button 
+          <div
+            role="dialog"
+            aria-label="ชั้นข้อมูลแผนที่"
+            className="fixed top-[118px] inset-x-3 sm:inset-x-auto sm:right-4 sm:top-[64px] z-[800] bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_16px_40px_-12px_rgba(15,23,42,0.22)] border border-slate-200/80 text-slate-800 sm:w-[316px] max-w-sm animate-in fade-in slide-in-from-top-2 duration-200 max-h-[68vh] overflow-y-auto"
+          >
+            {/* Header */}
+            <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-4 pt-3.5 pb-2.5 border-b border-slate-100 flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                  <h2 className="font-semibold text-[14px] leading-tight text-slate-900">ชั้นข้อมูลแผนที่</h2>
+                </div>
+                <p className="text-[11.5px] text-slate-500 mt-0.5 tabular-nums">
+                  {(() => {
+                    const activeCount = [
+                      showRainRadar,
+                      showDams,
+                      selectedProvince === 'prachinburi' && showBoundaries,
+                      SHOW_STATIC_FLASH_FLOOD_ALERTS && showFlashFloods,
+                      SHOW_STATIC_SHELTERS && showShelters,
+                      SHOW_STATIC_GISTDA_FLOOD && showGistdaLayer,
+                      showBmaRoadFloods,
+                      SHOW_STATIC_HIGHWAY_ALERTS && showRoadAlerts,
+                    ].filter(Boolean).length;
+                    return activeCount > 0
+                      ? `เปิดแสดงอยู่ ${activeCount} ชั้นข้อมูล`
+                      : 'ยังไม่ได้เปิดชั้นข้อมูลเสริม';
+                  })()}
+                </p>
+              </div>
+              <button
                 type="button"
                 onClick={() => setIsLayersOpen(false)}
-                className="text-slate-500 hover:text-slate-800 text-xs px-2 py-1 rounded-lg bg-slate-100 font-bold"
+                aria-label="ปิดแผงชั้นข้อมูล"
+                className="w-8 h-8 -mr-1.5 -mt-0.5 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
-                ปิด
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Category 1: แผนที่ฐานและสภาพอากาศ */}
-            <div className="space-y-1">
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">แผนที่ฐานและสภาพอากาศ</div>
-
-              {/* Toggle Satellite */}
-              <button
-                onClick={() => setMapType(mapType === 'street' ? 'satellite' : 'street')}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl transition-all ${
-                  mapType === 'satellite'
-                    ? 'bg-blue-600 text-white font-medium shadow-xs'
-                    : 'hover:bg-slate-100 text-slate-700'
-                }`}
-              >
-                <span className="flex items-center gap-1.5">
-                  <Satellite className="w-3.5 h-3.5" />
-                  <span>ภาพถ่ายดาวเทียม (Esri)</span>
-                </span>
-                {mapType === 'satellite' && <Check className="w-3.5 h-3.5" />}
-              </button>
-
-              {/* Toggle Rain Radar */}
-              <button
-                onClick={() => setShowRainRadar(!showRainRadar)}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl transition-all ${
-                  showRainRadar
-                    ? 'bg-blue-600 text-white font-medium shadow-xs'
-                    : 'hover:bg-slate-100 text-slate-700'
-                }`}
-              >
-                <span className="flex items-center gap-1.5 min-w-0">
-                  <CloudLightning className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span className="truncate">เรดาร์กลุ่มฝนสด (RainViewer)</span>
-                </span>
-                {showRainRadar ? <Eye className="w-3.5 h-3.5 text-white" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
-              </button>
-
-
-              {onOpenWeatherModal && (
-                <button
-                  onClick={() => {
-                    setIsLayersOpen(false);
-                    onOpenWeatherModal();
-                  }}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-blue-700 border border-slate-200/80 font-medium transition-all cursor-pointer text-left"
+            <div className="px-4 py-3 space-y-3.5">
+              {/* Group 1: Base Map (Segmented Control) */}
+              <div className="space-y-1.5">
+                <div className="text-[11.5px] font-medium text-slate-500">แผนที่พื้นหลัง</div>
+                <div
+                  role="group"
+                  aria-label="เลือกแผนที่พื้นหลัง"
+                  className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 gap-1"
                 >
-                  <span className="flex items-center gap-1.5">
-                    <CloudSun className="w-3.5 h-3.5 text-blue-600" />
-                    <span>พยากรณ์อากาศ 7 วัน</span>
-                  </span>
-                  <span className="text-blue-600 text-xs">›</span>
-                </button>
-              )}
-            </div>
-
-            {/* Category 2: ระดับน้ำและโทรมาตร */}
-            <div className="space-y-1 pt-1 border-t border-slate-100">
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">ระดับน้ำและเขื่อน</div>
-
-              {/* Toggle Dams */}
-              <button
-                onClick={() => setShowDams(!showDams)}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl transition-all ${
-                  showDams
-                    ? 'bg-cyan-50 text-cyan-900 font-medium border border-cyan-200'
-                    : 'hover:bg-slate-100 text-slate-700'
-                }`}
-              >
-                <span className="flex items-center gap-1.5">
-                  <Gauge className="w-3.5 h-3.5 text-cyan-600" />
-                  <span>เขื่อน & อ่างเก็บน้ำ ({dams.length})</span>
-                </span>
-                {showDams ? <Eye className="w-3.5 h-3.5 text-cyan-600" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
-              </button>
-
-              {/* Toggle Boundaries (Prachinburi only) */}
-              {selectedProvince === 'prachinburi' && (
-                <button
-                  onClick={() => setShowBoundaries(!showBoundaries)}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl transition-all ${
-                    showBoundaries
-                      ? 'bg-blue-50 text-blue-700 font-medium border border-blue-200'
-                      : 'hover:bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <Grid className="w-3.5 h-3.5 text-blue-600" />
-                    <span>เส้นขอบเขต 7 อำเภอ</span>
-                  </span>
-                  {showBoundaries ? <Eye className="w-3.5 h-3.5 text-blue-600" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
-                </button>
-              )}
-            </div>
-
-            {/* Category 3: เตือนภัยและผลกระทบ */}
-            <div className="space-y-1 pt-1 border-t border-slate-100">
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">เตือนภัยและการเดินทาง</div>
-
-              {/* Toggle Flash Floods */}
-              {SHOW_STATIC_FLASH_FLOOD_ALERTS && (
-                <button
-                  onClick={() => setShowFlashFloods(!showFlashFloods)}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl transition-all ${
-                    showFlashFloods
-                      ? 'bg-rose-50 text-rose-900 font-medium border border-rose-200'
-                      : 'hover:bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <Mountain className="w-3.5 h-3.5 text-rose-600" />
-                    <span>เตือนน้ำป่าไหลหลาก ({flashFloodAlerts.length})</span>
-                  </span>
-                  {showFlashFloods ? <Eye className="w-3.5 h-3.5 text-rose-600" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
-                </button>
-              )}
-
-              {/* Toggle Shelters */}
-              {SHOW_STATIC_SHELTERS && (
-                <button
-                  onClick={() => setShowShelters(!showShelters)}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl transition-all ${
-                    showShelters
-                      ? 'bg-emerald-50 text-emerald-900 font-medium border border-emerald-200'
-                      : 'hover:bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <Home className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>ศูนย์พักพิง & จุดอพยพ ({shelters.length})</span>
-                  </span>
-                  {showShelters ? <Eye className="w-3.5 h-3.5 text-emerald-600" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
-                </button>
-              )}
-
-              {/* Toggle GISTDA Flood Satellite Extent */}
-              {SHOW_STATIC_GISTDA_FLOOD && (
-                <div className="space-y-1 bg-slate-50 p-2 rounded-xl border border-slate-200/60">
                   <button
-                    onClick={() => setShowGistdaLayer(!showGistdaLayer)}
-                    className="w-full flex items-center justify-between text-left"
+                    type="button"
+                    aria-pressed={mapType === 'street'}
+                    onClick={() => setMapType('street')}
+                    className={`flex items-center justify-center gap-1.5 h-9 rounded-lg text-[12.5px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                      mapType === 'street'
+                        ? 'bg-white text-slate-900 font-semibold shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900 font-medium'
+                    }`}
                   >
-                    <span className="flex items-center gap-1.5 font-medium text-slate-800">
-                      <Activity className="w-3.5 h-3.5 text-red-600" />
-                      <span>พื้นที่ท่วมดาวเทียม GISTDA</span>
-                    </span>
-                    {showGistdaLayer ? <Eye className="w-3.5 h-3.5 text-red-600" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
+                    <MapIcon className="w-3.5 h-3.5" />
+                    <span>แผนที่ถนน</span>
                   </button>
+                  <button
+                    type="button"
+                    aria-pressed={mapType === 'satellite'}
+                    onClick={() => setMapType('satellite')}
+                    className={`flex items-center justify-center gap-1.5 h-9 rounded-lg text-[12.5px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                      mapType === 'satellite'
+                        ? 'bg-white text-slate-900 font-semibold shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900 font-medium'
+                    }`}
+                  >
+                    <Satellite className="w-3.5 h-3.5" />
+                    <span>ดาวเทียม Esri</span>
+                  </button>
+                </div>
+              </div>
 
-                  {showGistdaLayer && (
-                    <div className="pt-1.5 space-y-1">
-                      <div className="flex justify-between text-[10px] text-slate-500">
-                        <span>ความโปร่งใส:</span>
-                        <span className="font-semibold">{Math.round(gistdaOpacity * 100)}%</span>
+              {/* Group 2: Map Overlays (Borderless Toggle Rows with Tactile Switches) */}
+              <div className="pt-2.5 border-t border-slate-100 space-y-0.5">
+                <div className="text-[11.5px] font-medium text-slate-500 pb-1">ชั้นข้อมูลบนแผนที่</div>
+
+                {/* Rain Radar */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showRainRadar}
+                  onClick={() => setShowRainRadar(!showRainRadar)}
+                  className="w-full min-h-[44px] flex items-center justify-between gap-2.5 px-1.5 py-1.5 -mx-1.5 rounded-xl hover:bg-slate-50 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
+                        showRainRadar
+                          ? 'bg-blue-50 text-blue-600'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      <CloudLightning className="w-4 h-4" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className={`block text-[13px] leading-tight truncate ${showRainRadar ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>
+                        เรดาร์กลุ่มฝนสด
+                      </span>
+                      <span className="block text-[11px] text-slate-400 leading-tight mt-0.5">
+                        RainViewer
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`w-9 h-5 rounded-full p-0.5 transition-colors flex-shrink-0 flex items-center ${
+                      showRainRadar ? 'bg-blue-600 justify-end' : 'bg-slate-200 justify-start'
+                    }`}
+                  >
+                    <span className="w-4 h-4 rounded-full bg-white shadow-sm transition-transform" />
+                  </span>
+                </button>
+
+                {/* Dams & Reservoirs */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showDams}
+                  onClick={() => setShowDams(!showDams)}
+                  className="w-full min-h-[44px] flex items-center justify-between gap-2.5 px-1.5 py-1.5 -mx-1.5 rounded-xl hover:bg-slate-50 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
+                        showDams && dams.length > 0
+                          ? 'bg-cyan-50 text-cyan-700'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      <Gauge className="w-4 h-4" />
+                    </span>
+                    <span className="min-w-0 flex items-center gap-1.5">
+                      <span className={`text-[13px] leading-tight truncate ${showDams && dams.length > 0 ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>
+                        เขื่อน & อ่างเก็บน้ำ
+                      </span>
+                      <span
+                        className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-md font-medium ${
+                          dams.length > 0
+                            ? 'bg-cyan-50 text-cyan-800'
+                            : 'bg-slate-100 text-slate-400'
+                        }`}
+                      >
+                        {dams.length}
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`w-9 h-5 rounded-full p-0.5 transition-colors flex-shrink-0 flex items-center ${
+                      showDams
+                        ? dams.length > 0
+                          ? 'bg-cyan-600 justify-end'
+                          : 'bg-slate-400 justify-end'
+                        : 'bg-slate-200 justify-start'
+                    }`}
+                  >
+                    <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                  </span>
+                </button>
+
+                {/* Boundaries (Prachinburi only) */}
+                {selectedProvince === 'prachinburi' && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showBoundaries}
+                    onClick={() => setShowBoundaries(!showBoundaries)}
+                    className="w-full min-h-[44px] flex items-center justify-between gap-2.5 px-1.5 py-1.5 -mx-1.5 rounded-xl hover:bg-slate-50 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
+                          showBoundaries
+                            ? 'bg-blue-50 text-blue-600'
+                            : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        <Grid className="w-4 h-4" />
+                      </span>
+                      <span className={`text-[13px] leading-tight truncate ${showBoundaries ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>
+                        เส้นขอบเขต 7 อำเภอ
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`w-9 h-5 rounded-full p-0.5 transition-colors flex-shrink-0 flex items-center ${
+                        showBoundaries ? 'bg-blue-600 justify-end' : 'bg-slate-200 justify-start'
+                      }`}
+                    >
+                      <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                    </span>
+                  </button>
+                )}
+
+                {/* BMA Road Floods */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showBmaRoadFloods}
+                  onClick={() => setShowBmaRoadFloods(!showBmaRoadFloods)}
+                  className="w-full min-h-[44px] flex items-center justify-between gap-2.5 px-1.5 py-1.5 -mx-1.5 rounded-xl hover:bg-slate-50 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
+                        showBmaRoadFloods
+                          ? 'bg-blue-50 text-blue-600'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      <Car className="w-4 h-4" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5">
+                        <span className={`text-[13px] leading-tight truncate ${showBmaRoadFloods ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>
+                          เซนเซอร์น้ำท่วมถนน
+                        </span>
+                        <span
+                          className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-md font-medium ${
+                            internalBmaRoadSensors.length > 0
+                              ? 'bg-blue-50 text-blue-700'
+                              : 'bg-slate-100 text-slate-400'
+                          }`}
+                        >
+                          {internalBmaRoadSensors.length}
+                        </span>
+                      </span>
+                      <span className="block text-[11px] text-slate-400 leading-tight mt-0.5">
+                        กรุงเทพมหานคร
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`w-9 h-5 rounded-full p-0.5 transition-colors flex-shrink-0 flex items-center ${
+                      showBmaRoadFloods ? 'bg-blue-600 justify-end' : 'bg-slate-200 justify-start'
+                    }`}
+                  >
+                    <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                  </span>
+                </button>
+
+                {/* Flash Floods */}
+                {SHOW_STATIC_FLASH_FLOOD_ALERTS && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showFlashFloods}
+                    onClick={() => setShowFlashFloods(!showFlashFloods)}
+                    className="w-full min-h-[44px] flex items-center justify-between gap-2.5 px-1.5 py-1.5 -mx-1.5 rounded-xl hover:bg-slate-50 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
+                          showFlashFloods
+                            ? 'bg-rose-50 text-rose-600'
+                            : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        <Mountain className="w-4 h-4" />
+                      </span>
+                      <span className="min-w-0 flex items-center gap-1.5">
+                        <span className={`text-[13px] leading-tight truncate ${showFlashFloods ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>
+                          เตือนน้ำป่าไหลหลาก
+                        </span>
+                        <span className="text-[11px] tabular-nums px-1.5 py-0.5 rounded-md font-medium bg-rose-50 text-rose-700">
+                          {flashFloodAlerts.length}
+                        </span>
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`w-9 h-5 rounded-full p-0.5 transition-colors flex-shrink-0 flex items-center ${
+                        showFlashFloods ? 'bg-rose-600 justify-end' : 'bg-slate-200 justify-start'
+                      }`}
+                    >
+                      <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                    </span>
+                  </button>
+                )}
+
+                {/* Shelters */}
+                {SHOW_STATIC_SHELTERS && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showShelters}
+                    onClick={() => setShowShelters(!showShelters)}
+                    className="w-full min-h-[44px] flex items-center justify-between gap-2.5 px-1.5 py-1.5 -mx-1.5 rounded-xl hover:bg-slate-50 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
+                          showShelters
+                            ? 'bg-emerald-50 text-emerald-600'
+                            : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        <Home className="w-4 h-4" />
+                      </span>
+                      <span className="min-w-0 flex items-center gap-1.5">
+                        <span className={`text-[13px] leading-tight truncate ${showShelters ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>
+                          ศูนย์พักพิง & จุดอพยพ
+                        </span>
+                        <span className="text-[11px] tabular-nums px-1.5 py-0.5 rounded-md font-medium bg-emerald-50 text-emerald-700">
+                          {shelters.length}
+                        </span>
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`w-9 h-5 rounded-full p-0.5 transition-colors flex-shrink-0 flex items-center ${
+                        showShelters ? 'bg-emerald-600 justify-end' : 'bg-slate-200 justify-start'
+                      }`}
+                    >
+                      <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                    </span>
+                  </button>
+                )}
+
+                {/* GISTDA Flood Satellite Extent */}
+                {SHOW_STATIC_GISTDA_FLOOD && (
+                  <div className="space-y-1.5 px-1.5 py-1.5 -mx-1.5 rounded-xl hover:bg-slate-50 transition-colors">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={showGistdaLayer}
+                      onClick={() => setShowGistdaLayer(!showGistdaLayer)}
+                      className="w-full min-h-[36px] flex items-center justify-between gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded-lg"
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
+                            showGistdaLayer
+                              ? 'bg-red-50 text-red-600'
+                              : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          <Activity className="w-4 h-4" />
+                        </span>
+                        <span className={`text-[13px] leading-tight truncate ${showGistdaLayer ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>
+                          พื้นที่ท่วมดาวเทียม GISTDA
+                        </span>
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`w-9 h-5 rounded-full p-0.5 transition-colors flex-shrink-0 flex items-center ${
+                          showGistdaLayer ? 'bg-red-600 justify-end' : 'bg-slate-200 justify-start'
+                        }`}
+                      >
+                        <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                      </span>
+                    </button>
+
+                    {showGistdaLayer && (
+                      <div className="pl-[42px] pr-1 pb-1 space-y-1">
+                        <div className="flex justify-between text-[11px] text-slate-500">
+                          <span>ความโปร่งใส</span>
+                          <span className="font-semibold tabular-nums">{Math.round(gistdaOpacity * 100)}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0.1"
+                          max="0.8"
+                          step="0.05"
+                          value={gistdaOpacity}
+                          onChange={(e) => setGistdaOpacity(parseFloat(e.target.value))}
+                          className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-red-600"
+                        />
                       </div>
-                      <input
-                        type="range"
-                        min="0.1"
-                        max="0.8"
-                        step="0.05"
-                        value={gistdaOpacity}
-                        onChange={(e) => setGistdaOpacity(parseFloat(e.target.value))}
-                        className="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
-                      />
-                    </div>
-                  )}
+                    )}
+                  </div>
+                )}
+
+                {/* Highway Alerts */}
+                {SHOW_STATIC_HIGHWAY_ALERTS && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showRoadAlerts}
+                    onClick={() => setShowRoadAlerts(!showRoadAlerts)}
+                    className="w-full min-h-[44px] flex items-center justify-between gap-2.5 px-1.5 py-1.5 -mx-1.5 rounded-xl hover:bg-slate-50 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
+                          showRoadAlerts
+                            ? 'bg-amber-50 text-amber-600'
+                            : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        <Car className="w-4 h-4" />
+                      </span>
+                      <span className={`text-[13px] leading-tight truncate ${showRoadAlerts ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>
+                        จุดเตือนน้ำท่วมทางหลวง (DOH)
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`w-9 h-5 rounded-full p-0.5 transition-colors flex-shrink-0 flex items-center ${
+                        showRoadAlerts ? 'bg-amber-500 justify-end' : 'bg-slate-200 justify-start'
+                      }`}
+                    >
+                      <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {/* Group 3: Secondary In-App Action */}
+              {onOpenWeatherModal && (
+                <div className="pt-2.5 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsLayersOpen(false);
+                      onOpenWeatherModal();
+                    }}
+                    className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl bg-blue-50/70 hover:bg-blue-50 text-blue-700 transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    <span className="flex items-center gap-2.5 font-medium text-[13px]">
+                      <CloudSun className="w-4 h-4 text-blue-600" />
+                      <span>พยากรณ์อากาศ 7 วัน</span>
+                    </span>
+                    <span className="text-blue-500 text-base leading-none" aria-hidden="true">›</span>
+                  </button>
                 </div>
               )}
+            </div>
 
-              
-              {/* Toggle BMA Road Floods */}
-              <button
-                onClick={() => setShowBmaRoadFloods(!showBmaRoadFloods)}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl transition-all ${
-                  showBmaRoadFloods
-                    ? 'bg-blue-50 text-blue-900 font-medium border border-blue-200'
-                    : 'hover:bg-slate-100 text-slate-700'
-                }`}
-              >
-                <span className="flex items-center gap-1.5">
-                  <Car className="w-3.5 h-3.5 text-blue-600" />
-                  <span>เซนเซอร์น้ำท่วมถนน กทม. ({internalBmaRoadSensors.length})</span>
-                </span>
-                {showBmaRoadFloods ? <Eye className="w-3.5 h-3.5 text-blue-600" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
-              </button>
-
-              {/* Toggle Highway Alerts */}
-              {SHOW_STATIC_HIGHWAY_ALERTS && (
-                <button
-                  onClick={() => setShowRoadAlerts(!showRoadAlerts)}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl transition-all ${
-                    showRoadAlerts
-                      ? 'bg-amber-50 text-amber-900 font-medium border border-amber-200'
-                      : 'hover:bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <Car className="w-3.5 h-3.5 text-amber-600" />
-                    <span>จุดเตือนน้ำท่วมทางหลวง (DOH)</span>
-                  </span>
-                  {showRoadAlerts ? <Eye className="w-3.5 h-3.5 text-amber-600" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
-                </button>
-              )}
-
-              {/* Quick Links for Bangkok (DDS Radar & Flood) */}
-              {selectedProvince === 'bangkok' && (
-                <div className="space-y-1 pt-1">
+            {/* Footer: Quiet External Reference Links for Bangkok */}
+            {selectedProvince === 'bangkok' && (
+              <div className="bg-slate-50/90 border-t border-slate-100 px-4 py-2.5 rounded-b-2xl space-y-1.5">
+                <div className="text-[11px] font-medium text-slate-500">แหล่งข้อมูล กทม. (เปิดเว็บภายนอก)</div>
+                <div className="grid grid-cols-2 gap-1.5">
                   <a
                     href="https://weather.bangkok.go.th/radar"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs transition-all cursor-pointer"
+                    className="flex items-center justify-between gap-1 px-2.5 py-2 rounded-lg text-[12px] font-medium text-slate-700 hover:bg-white hover:text-blue-700 hover:shadow-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
-                    <span className="flex items-center gap-1.5">
-                      <CloudLightning className="w-3.5 h-3.5 text-blue-600" />
-                      <span>เรดาร์ตรวจฝน กทม. (DDS)</span>
-                    </span>
-                    <span className="text-slate-400 font-bold">↗</span>
+                    <span className="truncate">เรดาร์ DDS</span>
+                    <ExternalLink className="w-3 h-3 text-slate-400 flex-shrink-0" />
                   </a>
                   <a
                     href="https://floodbangkok.bangkok.go.th"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs transition-all cursor-pointer"
+                    className="flex items-center justify-between gap-1 px-2.5 py-2 rounded-lg text-[12px] font-medium text-slate-700 hover:bg-white hover:text-blue-700 hover:shadow-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
-                    <span className="flex items-center gap-1.5">
-                      <Waves className="w-3.5 h-3.5 text-blue-600" />
-                      <span>ระบบน้ำท่วมถนน กทม. (BMA)</span>
-                    </span>
-                    <span className="text-slate-400 font-bold">↗</span>
+                    <span className="truncate">น้ำท่วม BMA</span>
+                    <ExternalLink className="w-3 h-3 text-slate-400 flex-shrink-0" />
                   </a>
                 </div>
-              )}
+              </div>
+            )}
           </div>
-        </div>
       </>
     )}
 
