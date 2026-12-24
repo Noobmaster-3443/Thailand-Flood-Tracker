@@ -82,9 +82,9 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
     <>
       {/* 1. Mobile Floating Header Bar (Modern Map-First Island, strictly responsive, Prompt typography) */}
       <div className="lg:hidden fixed top-[calc(env(safe-area-inset-top,0px)+0.625rem)] inset-x-3 z-[950] pointer-events-none font-sans">
-        <div className="pointer-events-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-200/90 px-2.5 py-1.5 flex items-center justify-between gap-1.5 w-full">
+        <div className="pointer-events-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-200/90 px-2.5 py-1.5 flex items-center justify-between gap-2 w-full">
           {/* Brand & Province Name */}
-          <div className="flex items-center gap-2 min-w-0 flex-shrink">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <Link
               href="/"
               className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 bg-white border border-slate-200/90 shadow-xs hover:scale-105 transition-transform"
@@ -100,8 +100,8 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
               />
             </Link>
             <div className="min-w-0 flex flex-col justify-center">
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-xs tracking-tight text-slate-900 truncate">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="font-bold text-[13px] leading-tight tracking-tight text-slate-900 truncate">
                   {mobileShortTitle}
                 </span>
                 <span className="hidden sm:flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded-full font-bold border border-emerald-200 flex-shrink-0">
@@ -109,7 +109,7 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
                   สด
                 </span>
               </div>
-              <span className="text-[10px] text-slate-500 font-medium truncate">
+              <span className="hidden sm:block text-[10px] text-slate-500 font-medium leading-tight truncate mt-0.5">
                 {selectedProvince === 'bangkok' ? 'สำนักการระบายน้ำ กทม.' : 'คลังข้อมูลน้ำ'}
               </span>
             </div>
@@ -122,7 +122,7 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
               <WeatherQuickWidget 
                 onOpenModal={onOpenWeatherModal} 
                 selectedProvince={selectedProvince}
-                className="text-[11px] px-2 py-1"
+                className="h-8 text-[11px] px-1.5 py-1 gap-1 shadow-none"
               />
             )}
 
@@ -141,7 +141,7 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
               className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-all cursor-pointer flex-shrink-0 active:scale-95 ${
                 currentView === 'overview'
                   ? 'bg-blue-600 text-white border-blue-600'
-                  : 'text-slate-700 bg-slate-100 hover:bg-slate-200 border-slate-200'
+                  : 'text-slate-700 bg-slate-100/80 hover:bg-slate-200/80 border-transparent'
               }`}
               title={currentView === 'overview' ? 'กลับไปหน้าแผนที่' : 'ภาพรวมด่วน (ฝน เขื่อน ฝุ่น พายุ ภัยแล้ง)'}
               aria-label="ภาพรวมด่วน"
@@ -152,7 +152,7 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
             {/* View Toggle (Map / List) */}
             <button
               onClick={() => onViewChange(currentView === 'map' ? 'list' : 'map')}
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-all cursor-pointer flex-shrink-0 active:scale-95"
+              className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-700 bg-slate-100/80 hover:bg-slate-200/80 border border-transparent transition-all cursor-pointer flex-shrink-0 active:scale-95"
               title={currentView === 'map' ? 'สลับไปมุมมองรายการ' : 'สลับไปมุมมองแผนที่'}
               aria-label={currentView === 'map' ? 'มุมมองรายการ' : 'มุมมองแผนที่'}
             >
