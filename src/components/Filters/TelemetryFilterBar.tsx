@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Search, X, Check, Filter, RefreshCw, Radio, SlidersHorizontal, ChevronDown, Globe, Waves, AlertTriangle, Car, CloudRain, Anchor } from 'lucide-react';
+import { Search, X, RefreshCw, Radio, SlidersHorizontal, ChevronDown, Waves, Car, CloudRain, Anchor, MapPin, RotateCcw, Gauge } from 'lucide-react';
 import { formatRainMm, formatRelativeBangkokTime } from '@/lib/format/bangkok-time';
 import { DashboardFilterState, SeverityLevel } from '@/types/telemetry';
 import { DataStatus } from '@/lib/providers/types';
@@ -88,19 +88,67 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
     return trimmed.startsWith('อ.') || trimmed.startsWith('เขต') ? trimmed : `อ.${trimmed}`;
   };
 
-  const severityOptions: { value: SeverityLevel | 'all'; label: string; dotColor: string }[] = [
-    { value: 'all', label: 'ทั้งหมด', dotColor: 'bg-slate-400' },
-    { value: 'red', label: 'ล้นตลิ่ง / วิกฤต', dotColor: 'bg-red-500' },
-    { value: 'orange', label: 'เตือนภัย (น้ำสูง)', dotColor: 'bg-orange-500' },
-    { value: 'yellow', label: 'เฝ้าระวัง', dotColor: 'bg-amber-400' },
-    { value: 'green', label: 'ปกติ', dotColor: 'bg-emerald-500' },
+  const severityOptions: {
+    value: SeverityLevel | 'all';
+    label: string;
+    dotColor: string;
+    activeClass: string;
+    idleClass: string;
+  }[] = [
+    {
+      value: 'all',
+      label: 'ทั้งหมด',
+      dotColor: 'bg-slate-400',
+      activeClass: 'bg-slate-900 text-white border-slate-900 shadow-xs',
+      idleClass: 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200',
+    },
+    {
+      value: 'red',
+      label: 'ล้นตลิ่ง / วิกฤต',
+      dotColor: 'bg-red-500',
+      activeClass: 'bg-red-600 text-white border-red-600 shadow-xs',
+      idleClass: 'bg-red-50/70 hover:bg-red-100/80 text-red-800 border-red-200/80',
+    },
+    {
+      value: 'orange',
+      label: 'เตือนภัย',
+      dotColor: 'bg-orange-500',
+      activeClass: 'bg-orange-500 text-white border-orange-500 shadow-xs',
+      idleClass: 'bg-orange-50/70 hover:bg-orange-100/80 text-orange-800 border-orange-200/80',
+    },
+    {
+      value: 'yellow',
+      label: 'เฝ้าระวัง',
+      dotColor: 'bg-amber-400',
+      activeClass: 'bg-amber-500 text-white border-amber-500 shadow-xs',
+      idleClass: 'bg-amber-50/70 hover:bg-amber-100/80 text-amber-900 border-amber-200/80',
+    },
+    {
+      value: 'green',
+      label: 'ปกติ',
+      dotColor: 'bg-emerald-500',
+      activeClass: 'bg-emerald-600 text-white border-emerald-600 shadow-xs',
+      idleClass: 'bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-800 border-emerald-200/80',
+    },
   ];
 
-  const isFiltered = 
-    (filter.province && filter.province !== 'all') ||
-    filter.district !== 'all' || 
-    filter.severity !== 'all' || 
-    filter.searchQuery.trim() !== '';
+  const quickProvinces = [
+    { id: 'all', label: 'ทั่วประเทศ' },
+    { id: 'bangkok', label: 'กทม.' },
+    { id: 'prachinburi', label: 'ปราจีนบุรี' },
+    { id: 'ayutthaya', label: 'อยุธยา' },
+    { id: 'nakhonsawan', label: 'นครสวรรค์' },
+    { id: 'chiangmai', label: 'เชียงใหม่' },
+    { id: 'ubonratchathani', label: 'อุบลราชธานี' },
+  ];
+
+  const activeFilterCount =
+    (filter.district !== 'all' ? 1 : 0) +
+    (filter.severity !== 'all' ? 1 : 0) +
+    (filter.searchQuery.trim() !== '' ? 1 : 0);
+
+  const isFiltered =
+    activeFilterCount > 0 || (filter.province && filter.province !== 'all');
 
   const handleProvinceChange = (newProvince: string) => {
     onFilterChange({
@@ -275,16 +323,32 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className={`flex-shrink-0 px-2.5 py-1.5 rounded-xl border flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer ${
-              isExpanded || (filter.severity !== 'all' && !isExpanded)
-                ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+            aria-expanded={isExpanded}
+            className={`flex-shrink-0 px-2.5 py-1.5 rounded-xl border flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
+              isExpanded
+                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                : activeFilterCount > 0
+                ? 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100/80'
                 : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
             }`}
             title="ตัวกรองและทางลัดเพิ่มเติม"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span className="hidden xl:inline text-xs">ตัวกรอง</span>
-            {isFiltered && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 ring-2 ring-white" />}
+            {activeFilterCount > 0 && (
+              <span
+                className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                  isExpanded ? 'bg-white/25 text-white' : 'bg-blue-600 text-white'
+                }`}
+              >
+                {activeFilterCount}
+              </span>
+            )}
+            <ChevronDown
+              className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                isExpanded ? 'rotate-180' : ''
+              }`}
+            />
           </button>
         </div>
 
@@ -440,170 +504,186 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
         </div>
       </div>
 
-      {/* Collapsible Detailed Filter Row */}
+      {/* Redesigned Collapsible Filter Panel */}
       {isExpanded && (
-        <div className="mt-2.5 pt-2.5 border-t border-slate-200/70 space-y-2.5 animate-in fade-in slide-in-from-top-1 duration-200 max-h-[60vh] sm:max-h-[70vh] overflow-y-auto pr-1">
-          {/* Header row in expanded view with Clear Filters */}
-          <div className="flex items-center justify-between text-xs px-0.5 pb-0.5">
-            <span className="text-[11px] font-bold text-slate-400">ตัวกรองละเอียด & ทางลัด</span>
-            {isFiltered && (
-              <button
-                type="button"
-                onClick={() => onFilterChange({
-                  ...filter,
-                  district: 'all',
-                  severity: 'all',
-                  searchQuery: '',
-                })}
-                className="text-[11px] font-bold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
-              >
-                ล้างตัวกรองทั้งหมด
-              </button>
-            )}
-          </div>
-
-          {/* Mobile District or Region Selector */}
-          <div className="md:hidden">
-            {activeProvince === 'all' ? (
-              <select
-                value={filter.district}
-                onChange={(e) => onFilterChange({ ...filter, district: e.target.value })}
-                className="w-full px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-semibold text-slate-700 border border-slate-200 outline-none"
-              >
-                <option value="all">ทุกภูมิภาค (ทั่วประเทศ)</option>
-                <option value="central">ภาคกลาง</option>
-                <option value="north">ภาคเหนือ</option>
-                <option value="northeast">ภาคตะวันออกเฉียงเหนือ (อีสาน)</option>
-                <option value="east">ภาคตะวันออก</option>
-                <option value="south">ภาคใต้</option>
-                <option value="west">ภาคตะวันตก</option>
-              </select>
-            ) : (
-              <select
-                value={filter.district}
-                onChange={(e) => onFilterChange({ ...filter, district: e.target.value })}
-                className="w-full px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-semibold text-slate-700 border border-slate-200 outline-none"
-              >
-                <option value="all">{isBangkok ? 'ทุกเขต' : 'ทุกอำเภอ'} ({currentProvinceObj?.name_th || 'จังหวัดนี้'})</option>
-                {availableDistricts && availableDistricts.length > 0 ? (
-                  availableDistricts.map((d) => (
-                    <option key={d} value={d}>
-                      {formatDistrictOptionLabel(d)}
-                    </option>
-                  ))
-                ) : activeProvince === 'prachinburi' ? (
-                  PRACHINBURI_DISTRICTS.map((d) => (
-                    <option key={d.id} value={d.name_th}>
-                      {d.name_th}
-                    </option>
-                  ))
-                ) : null}
-              </select>
-            )}
-          </div>
-
-          {/* Quick Region Switcher Buttons */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs">
-            <span className="text-[11px] font-bold text-slate-400 mr-0.5 whitespace-nowrap">ทางลัดภูมิภาค:</span>
-            <button
-              onClick={() => handleProvinceChange('all')}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all ${
-                activeProvince === 'all'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-              }`}
-            >
-              ทั่วประเทศ
-            </button>
-            <button
-              onClick={() => handleProvinceChange('prachinburi')}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all ${
-                activeProvince === 'prachinburi'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-              }`}
-            >
-              ปราจีนบุรี
-            </button>
-            <button
-              onClick={() => handleProvinceChange('bangkok')}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all ${
-                activeProvince === 'bangkok'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-              }`}
-            >
-              กทม.
-            </button>
-            <button
-              onClick={() => handleProvinceChange('ayutthaya')}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all ${
-                activeProvince === 'ayutthaya'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-              }`}
-            >
-              อยุธยา
-            </button>
-            <button
-              onClick={() => handleProvinceChange('nakhonsawan')}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all ${
-                activeProvince === 'nakhonsawan'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-              }`}
-            >
-              นครสวรรค์
-            </button>
-            <button
-              onClick={() => handleProvinceChange('chiangmai')}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all ${
-                activeProvince === 'chiangmai'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-              }`}
-            >
-              เชียงใหม่
-            </button>
-            <button
-              onClick={() => handleProvinceChange('ubonratchathani')}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all ${
-                activeProvince === 'ubonratchathani'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-              }`}
-            >
-              อุบลราชธานี
-            </button>
-          </div>
-
-          {/* Severity Filter Badges */}
-          <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 w-full sm:w-auto">
-              <span className="text-[11px] font-bold text-slate-400 mr-0.5 whitespace-nowrap">เกณฑ์ระดับน้ำ:</span>
-              {severityOptions.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => onFilterChange({ ...filter, severity: opt.value })}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-                    filter.severity === opt.value
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-                  }`}
-                >
-                  <span className={`w-2 h-2 rounded-full ${opt.dotColor}`} />
-                  <span>{opt.label}</span>
-                </button>
-              ))}
+        <div className="mt-2.5 rounded-2xl bg-white border border-slate-200/90 shadow-sm overflow-hidden animate-in fade-in slide-in-from-top-1 duration-200 max-h-[65vh] sm:max-h-[75vh] overflow-y-auto">
+          {/* Panel Header */}
+          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-100">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-6 h-6 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center flex-shrink-0">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-blue-600" />
+              </span>
+              <span className="text-xs font-bold text-slate-800 truncate">
+                ตัวกรองละเอียด & ทางลัด
+              </span>
+              {activeFilterCount > 0 && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 flex-shrink-0">
+                  ใช้งาน {activeFilterCount} เงื่อนไข
+                </span>
+              )}
             </div>
 
-            <div className="text-[11px] text-slate-500 font-medium w-full sm:w-auto text-right">
-              {thaiWaterStatus === 'LIVE'
-                ? 'ข้อมูลสด สสน.'
-                : thaiWaterStatus === 'STALE'
-                ? 'ข้อมูลล่าช้า สสน. (แสดงค่าล่าสุด)'
-                : 'ข้อมูลอ้างอิง สสน.'}{' '}
-              • {lastUpdated ? formatRelativeBangkokTime(lastUpdated) || 'ไม่พบเวลาตรวจวัด' : 'ไม่พบเวลาตรวจวัด'}
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              {isFiltered && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onFilterChange({
+                      ...filter,
+                      district: 'all',
+                      severity: 'all',
+                      searchQuery: '',
+                    })
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/70 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>ล้างตัวกรอง</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsExpanded(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer"
+                title="ปิดเมนูตัวกรอง"
+                aria-label="ปิดเมนูตัวกรอง"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Panel Body: Structured 2-Column Layout on Desktop */}
+          <div className="p-3.5 space-y-3.5">
+            {/* Mobile District or Region Selector */}
+            <div className="md:hidden">
+              <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
+                {activeProvince === 'all' ? 'เลือกภูมิภาค' : isBangkok ? 'เลือกเขต' : 'เลือกอำเภอ'}
+              </label>
+              {activeProvince === 'all' ? (
+                <select
+                  value={filter.district}
+                  onChange={(e) => onFilterChange({ ...filter, district: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 rounded-xl text-xs font-semibold text-slate-800 border border-slate-200 outline-none focus:border-blue-500"
+                >
+                  <option value="all">ทุกภูมิภาค (ทั่วประเทศ)</option>
+                  <option value="central">ภาคกลาง</option>
+                  <option value="north">ภาคเหนือ</option>
+                  <option value="northeast">ภาคตะวันออกเฉียงเหนือ (อีสาน)</option>
+                  <option value="east">ภาคตะวันออก</option>
+                  <option value="south">ภาคใต้</option>
+                  <option value="west">ภาคตะวันตก</option>
+                </select>
+              ) : (
+                <select
+                  value={filter.district}
+                  onChange={(e) => onFilterChange({ ...filter, district: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 rounded-xl text-xs font-semibold text-slate-800 border border-slate-200 outline-none focus:border-blue-500"
+                >
+                  <option value="all">
+                    {isBangkok ? 'ทุกเขต' : 'ทุกอำเภอ'} ({currentProvinceObj?.name_th || 'จังหวัดนี้'})
+                  </option>
+                  {availableDistricts && availableDistricts.length > 0 ? (
+                    availableDistricts.map((d) => (
+                      <option key={d} value={d}>
+                        {formatDistrictOptionLabel(d)}
+                      </option>
+                    ))
+                  ) : activeProvince === 'prachinburi' ? (
+                    PRACHINBURI_DISTRICTS.map((d) => (
+                      <option key={d.id} value={d.name_th}>
+                        {d.name_th}
+                      </option>
+                    ))
+                  ) : null}
+                </select>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+              {/* Group 1: Quick Region / Province Shortcuts */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                  <MapPin className="w-3.5 h-3.5 text-blue-600" />
+                  <span>ทางลัดพื้นที่สำคัญ</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {quickProvinces.map((prov) => {
+                    const isActive = activeProvince === prov.id;
+                    return (
+                      <button
+                        key={prov.id}
+                        type="button"
+                        onClick={() => handleProvinceChange(prov.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer active:scale-95 ${
+                          isActive
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                            : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200/90'
+                        }`}
+                      >
+                        {prov.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Group 2: Severity Level Filter Chips */}
+              <div className="space-y-2 lg:border-l lg:border-slate-100 lg:pl-3.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                  <Gauge className="w-3.5 h-3.5 text-amber-600" />
+                  <span>เกณฑ์ระดับน้ำ</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {severityOptions.map((opt) => {
+                    const isActive = filter.severity === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => onFilterChange({ ...filter, severity: opt.value })}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer active:scale-95 ${
+                          isActive ? opt.activeClass : opt.idleClass
+                        }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            isActive ? 'bg-white' : opt.dotColor
+                          }`}
+                        />
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Panel Footer: Source Status & Total Count */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-slate-50/70 border-t border-slate-100 text-[11px] text-slate-500">
+            <div className="inline-flex items-center gap-1.5 font-medium">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  thaiWaterStatus === 'LIVE'
+                    ? 'bg-emerald-500'
+                    : thaiWaterStatus === 'STALE'
+                    ? 'bg-amber-500'
+                    : 'bg-slate-400'
+                }`}
+              />
+              <span>
+                {thaiWaterStatus === 'LIVE'
+                  ? 'ข้อมูลสด สสน.'
+                  : thaiWaterStatus === 'STALE'
+                  ? 'ข้อมูลล่าช้า สสน. (แสดงค่าล่าสุด)'
+                  : 'ข้อมูลอ้างอิง สสน.'}
+              </span>
+              <span className="text-slate-300">•</span>
+              <span>{lastUpdated ? formatRelativeBangkokTime(lastUpdated) || 'ไม่พบเวลาตรวจวัด' : 'ไม่พบเวลาตรวจวัด'}</span>
+            </div>
+            <div className="font-semibold text-slate-700">
+              แสดงผล <span className="text-blue-700">{totalStations}</span> จุดตรวจ
             </div>
           </div>
         </div>
