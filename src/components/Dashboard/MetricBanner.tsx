@@ -126,8 +126,171 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
         </div>
       )}
 
-      {/* 4 Core Status Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      {/* Mobile Vertical Status Ledger (easy top-to-bottom scan, active alerts first, full Thai labels) */}
+      {(() => {
+        const isBmaMode = selectedProvince === 'bangkok' && bmaRoadSensors.length > 0;
+        const bmaFloodedCount = bmaRoadSensors.filter(
+          (s) => s.status === 'critical' || s.status === 'warning' || (s.waterLevelCm ?? 0) > 0
+        ).length;
+
+        const rows = [
+          {
+            key: 'critical',
+            priority: overflowStations.length > 0 ? 3 : 0,
+            title: 'น้ำล้นตลิ่งวิกฤต',
+            subtitle:
+              activeStations.length === 0
+                ? 'ไม่มีข้อมูลสด'
+                : overflowStations[0]
+                ? overflowStations[0].station_code
+                : 'ปกติ',
+            value: activeStations.length === 0 ? '—' : String(overflowStations.length),
+            unit: activeStations.length === 0 ? '' : 'สถานี',
+            badge: undefined as string | undefined,
+            tone: overflowStations.length > 0 ? 'critical' : 'normal',
+            Icon: Waves,
+            onClick: () => onFilterSeverity && onFilterSeverity('red'),
+          },
+          {
+            key: 'warning',
+            priority: warningStations.length > 0 ? 2 : 0,
+            title: 'จ่อล้น / เตือนภัย',
+            subtitle:
+              activeStations.length === 0
+                ? 'ไม่มีข้อมูลสด'
+                : warningStations[0]
+                ? `อ.${warningStations[0].district}`
+                : 'ปกติ',
+            value: activeStations.length === 0 ? '—' : String(warningStations.length),
+            unit: activeStations.length === 0 ? '' : 'จุด',
+            badge: undefined as string | undefined,
+            tone: warningStations.length > 0 ? 'warning' : 'normal',
+            Icon: AlertTriangle,
+            onClick: () => onFilterSeverity && onFilterSeverity('orange'),
+          },
+          {
+            key: 'highway',
+            priority: impassableRoads.length > 0 ? 2 : 0,
+            title: 'ทางหลวงน้ำท่วม',
+            subtitle: impassableRoads[0]
+              ? impassableRoads[0].route_number
+              : highwayAlerts[0]
+              ? highwayAlerts[0].route_number
+              : 'ปกติ',
+            value: String(impassableRoads.length),
+            unit: 'จุดทางขาด',
+            badge: 'DOH',
+            tone: impassableRoads.length > 0 ? 'warning' : 'normal',
+            Icon: Car,
+            onClick: () => onFilterRoad && onFilterRoad(),
+          },
+          isBmaMode
+            ? {
+                key: 'bma',
+                priority: bmaFloodedCount > 0 ? 2 : 0,
+                title: 'เซนเซอร์ถนน กทม.',
+                subtitle: bmaFloodedCount > 0 ? `ท่วม ${bmaFloodedCount} จุด` : 'ปกติทุกจุด',
+                value: String(bmaRoadSensors.length),
+                unit: 'จุดตรวจ',
+                badge: 'BMA',
+                tone: bmaFloodedCount > 0 ? 'warning' : 'info',
+                Icon: Car,
+                onClick: () => onFilterRoad && onFilterRoad(),
+              }
+            : {
+                key: 'dam',
+                priority: 0,
+                title: activeDam ? activeDam.name_th : 'เขื่อนในพื้นที่',
+                subtitle: activeDam ? `ระบาย ${activeDam.outflow_mcm_day} ลบ.ม./วัน` : 'ปกติ',
+                value: activeDam ? String(activeDam.current_storage_mcm) : '-',
+                unit: activeDam ? 'ล้าน ลบ.ม.' : 'ไม่มีเขื่อนใหญ่',
+                badge: activeDam ? `${activeDam.capacity_percentage}%` : 'RID',
+                tone: activeDam ? 'info' : 'normal',
+                Icon: Gauge,
+                onClick: () => activeDam && onOpenDam && onOpenDam(activeDam),
+              },
+        ].sort((a, b) => b.priority - a.priority);
+
+        const toneStyles = {
+          critical: {
+            iconWrap: 'bg-red-100 text-red-700',
+            value: 'text-red-700',
+            subtitle: 'text-red-700 font-medium',
+          },
+          warning: {
+            iconWrap: 'bg-amber-100 text-amber-700',
+            value: 'text-amber-700',
+            subtitle: 'text-slate-600',
+          },
+          info: {
+            iconWrap: 'bg-blue-50 text-blue-600',
+            value: 'text-slate-900',
+            subtitle: 'text-emerald-700 font-medium',
+          },
+          normal: {
+            iconWrap: 'bg-slate-100 text-slate-500',
+            value: 'text-slate-500',
+            subtitle: 'text-emerald-700',
+          },
+        } as const;
+
+        return (
+          <div className="md:hidden pt-1">
+            <div className="flex items-center justify-between px-1 pb-1.5 text-[11px] text-slate-500">
+              <span className="font-semibold text-slate-700">สรุปแยกตามประเภท</span>
+              <span>แตะเพื่อกรอง</span>
+            </div>
+            <div className="divide-y divide-slate-100 border-y border-slate-200/80">
+              {rows.map((row) => {
+                const s = toneStyles[row.tone as keyof typeof toneStyles];
+                const RowIcon = row.Icon;
+                return (
+                  <button
+                    key={row.key}
+                    type="button"
+                    onClick={row.onClick}
+                    className="w-full flex items-center justify-between gap-3 py-3 px-1 text-left active:bg-slate-50 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${s.iconWrap}`}>
+                        <RowIcon className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[13px] font-semibold text-slate-900 leading-tight">
+                            {row.title}
+                          </span>
+                          {row.badge && (
+                            <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded leading-none">
+                              {row.badge}
+                            </span>
+                          )}
+                        </div>
+                        <div className={`text-xs mt-0.5 truncate ${s.subtitle}`}>
+                          {row.subtitle}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      <div className="text-right tabular-nums leading-none">
+                        <span className={`text-lg font-bold ${s.value}`}>{row.value}</span>
+                        {row.unit && (
+                          <span className="block text-[10px] text-slate-500 mt-0.5">{row.unit}</span>
+                        )}
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-300 flex-shrink-0" />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Desktop 4 Core Status Cards */}
+      <div className="hidden md:grid md:grid-cols-4 gap-2">
         {/* 1. จุดล้นตลิ่ง (Critical) */}
         <div
           onClick={() => onFilterSeverity && onFilterSeverity('red')}

@@ -174,7 +174,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
             value={activeProvince}
             onChange={(e) => handleProvinceChange(e.target.value)}
             aria-label="เลือกจังหวัด"
-            className="w-full px-3 py-2 lg:py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-900 outline-none focus:border-blue-500 cursor-pointer transition-colors truncate"
+            className="w-full px-3 py-2 lg:py-1.5 rounded-xl text-xs font-semibold border border-transparent lg:border-slate-200 bg-slate-100/90 lg:bg-slate-50 hover:bg-slate-200/70 lg:hover:bg-slate-100 text-slate-900 outline-none focus:border-blue-500 cursor-pointer transition-colors truncate"
           >
               <option value="bangkok" className="bg-white text-slate-900 font-medium">
                 กรุงเทพมหานคร
@@ -281,7 +281,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               }
               value={filter.searchQuery}
               onChange={(e) => onFilterChange({ ...filter, searchQuery: e.target.value })}
-              className="w-full pl-8 pr-7 py-2 lg:py-1.5 rounded-xl bg-slate-50 hover:bg-white focus:bg-white text-xs text-slate-900 placeholder-slate-400 border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 focus:outline-none transition-all font-normal"
+              className="w-full pl-8 pr-7 py-2 lg:py-1.5 rounded-xl bg-slate-100/90 lg:bg-slate-50 hover:bg-slate-100 focus:bg-white text-xs text-slate-900 placeholder-slate-500 border border-transparent lg:border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 focus:outline-none transition-all font-normal"
             />
             {filter.searchQuery && (
               <button
@@ -323,7 +323,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 ? 'bg-slate-900 text-white border-slate-900'
                 : activeFilterCount > 0
                 ? 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100/80'
-                : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                : 'bg-slate-100/90 lg:bg-white hover:bg-slate-200/70 lg:hover:bg-slate-50 text-slate-700 border-transparent lg:border-slate-200'
             }`}
             title="ตัวกรองและทางลัดเพิ่มเติม"
           >
