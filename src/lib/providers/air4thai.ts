@@ -221,24 +221,37 @@ async function fetchWaqiThailand(
 
         const d = json.data;
         const aqiVal = parsePositiveOrNull(d?.aqi);
-        if (aqiVal === null) return null;
+        if (aqiVal === null || aqiVal > 500) return null;
+
+        // Skip stale WAQI stations (> 12 hours old) to avoid frozen/stuck readings
+        const rawIso = String(d?.time?.iso || '').trim();
+        const rawTime = String(d?.time?.s || '').trim();
+        const parsedMs = rawIso
+          ? Date.parse(rawIso)
+          : rawTime
+          ? Date.parse(`${rawTime.replace(' ', 'T')}+07:00`)
+          : NaN;
+        if (Number.isFinite(parsedMs) && Date.now() - parsedMs > 12 * 60 * 60 * 1000) {
+          return null;
+        }
 
         const iaqi = d?.iaqi || {};
-        const pm25Val = parsePositiveOrNull(iaqi?.pm25?.v);
-        const pm10Val = parsePositiveOrNull(iaqi?.pm10?.v);
-        const o3Val = parsePositiveOrNull(iaqi?.o3?.v);
-
         const rawParam = String(d?.dominentpol || '').trim().toUpperCase();
-        const paramKey =
-          rawParam && POLLUTANT_META[rawParam] ? rawParam : pm25Val !== null ? 'PM25' : null;
+        const paramKey = rawParam && POLLUTANT_META[rawParam] ? rawParam : null;
         const meta = paramKey ? POLLUTANT_META[paramKey] : null;
-        const dominantValue = paramKey
+        const finalAqi = Math.round(aqiVal);
+
+        // IMPORTANT: WAQI `iaqi.*.v` values are US AQI sub-indices (NOT µg/m³ or ppb concentrations).
+        // Never label them as µg/m³ or store them in raw concentration fields.
+        const rawSubIndex = paramKey
           ? parsePositiveOrNull(iaqi?.[paramKey.toLowerCase()]?.v)
           : null;
+        const dominantValue =
+          rawSubIndex !== null && Math.round(rawSubIndex) !== finalAqi
+            ? Math.round(rawSubIndex)
+            : null;
 
-        const rawTime = String(d?.time?.s || '');
         const observedAt = rawTime ? rawTime.slice(0, 16) : '';
-        const finalAqi = Math.round(aqiVal);
         const { level, labelTh, colorClass } = classifyAqi(finalAqi, 'US_AQI');
 
         const station: AirQualityStation = {
@@ -251,10 +264,10 @@ async function fetchWaqiThailand(
           dominantParam: paramKey,
           dominantLabelTh: meta?.labelTh || 'ดัชนีรวม',
           dominantValue,
-          dominantUnit: meta?.unit || '',
-          pm25: pm25Val,
-          pm10: pm10Val,
-          o3: o3Val,
+          dominantUnit: dominantValue !== null ? 'US AQI' : '',
+          pm25: null,
+          pm10: null,
+          o3: null,
           level,
           levelLabelTh: labelTh,
           colorClass,
