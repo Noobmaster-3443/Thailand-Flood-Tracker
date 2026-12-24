@@ -921,11 +921,64 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
 
     if (!showBmaRoadFloods || (selectedProvince !== 'all' && selectedProvince !== 'bangkok')) return;
 
-    const bkkStatusColors: Record<BkkSensorStatus, { bg: string; border: string; text: string; label: string; badgeBg: string }> = {
-      normal: { bg: '#16a34a', border: '#15803d', text: '#ffffff', label: 'ปกติ (<= 5 ซม.)', badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
-      warning: { bg: '#d97706', border: '#b45309', text: '#ffffff', label: 'เตือนภัย (5–10 ซม.)', badgeBg: 'bg-amber-100 text-amber-800 border-amber-300' },
-      critical: { bg: '#dc2626', border: '#991b1b', text: '#ffffff', label: 'วิกฤต (> 10 ซม.)', badgeBg: 'bg-rose-100 text-rose-800 border-rose-300' },
-      offline: { bg: '#64748b', border: '#475569', text: '#ffffff', label: 'ออฟไลน์ (Offline)', badgeBg: 'bg-slate-100 text-slate-700 border-slate-300' },
+    const bkkStatusColors: Record<
+      BkkSensorStatus,
+      {
+        bg: string;
+        border: string;
+        text: string;
+        label: string;
+        threshold: string;
+        panelBg: string;
+        panelBorder: string;
+        valueColor: string;
+        statusText: string;
+      }
+    > = {
+      normal: {
+        bg: '#16a34a',
+        border: '#15803d',
+        text: '#ffffff',
+        label: 'ปกติ',
+        threshold: 'เกณฑ์ ≤ 5 ซม.',
+        panelBg: '#ecfdf5',
+        panelBorder: '#a7f3d0',
+        valueColor: '#15803d',
+        statusText: '#065f46',
+      },
+      warning: {
+        bg: '#d97706',
+        border: '#b45309',
+        text: '#ffffff',
+        label: 'เตือนภัย',
+        threshold: 'เกณฑ์ 5–10 ซม.',
+        panelBg: '#fffbeb',
+        panelBorder: '#fde68a',
+        valueColor: '#b45309',
+        statusText: '#92400e',
+      },
+      critical: {
+        bg: '#dc2626',
+        border: '#991b1b',
+        text: '#ffffff',
+        label: 'วิกฤต',
+        threshold: 'เกณฑ์ > 10 ซม.',
+        panelBg: '#fef2f2',
+        panelBorder: '#fecaca',
+        valueColor: '#b91c1c',
+        statusText: '#991b1b',
+      },
+      offline: {
+        bg: '#64748b',
+        border: '#475569',
+        text: '#ffffff',
+        label: 'ออฟไลน์',
+        threshold: 'ไม่มีสัญญาณ',
+        panelBg: '#f8fafc',
+        panelBorder: '#e2e8f0',
+        valueColor: '#475569',
+        statusText: '#475569',
+      },
     };
 
     const markers: L.Marker[] = [];
@@ -983,45 +1036,57 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
             })()
           : 'ไม่พบข้อมูลเวลาตรวจวัด';
 
-        const waterDisplay = sensor.waterLevelCm !== null
-          ? `<b class="text-sm font-bold" style="color: ${cfg.bg}">${sensor.waterLevelCm} ซม.</b>`
-          : '<span class="text-slate-500 font-medium">ออฟไลน์ / ไม่มีข้อมูลตรวจวัด</span>';
+        const districtLabel = sensor.district
+          ? (sensor.district.startsWith('เขต') ? sensor.district : `เขต${sensor.district}`)
+          : 'ไม่ระบุเขต';
+
+        const metricLeft = sensor.waterLevelCm !== null
+          ? `
+            <div class="flex items-baseline gap-1 leading-none">
+              <span class="text-[26px] font-extrabold tracking-tight tabular-nums" style="color: ${cfg.valueColor}">${sensor.waterLevelCm}</span>
+              <span class="text-xs font-semibold" style="color: ${cfg.statusText}">ซม.</span>
+            </div>
+            <div class="text-[10px] font-medium text-slate-500 mt-1">ระดับน้ำผิวจราจร</div>
+          `
+          : `
+            <div class="text-base font-bold leading-tight" style="color: ${cfg.valueColor}">ไม่มีข้อมูล</div>
+            <div class="text-[10px] font-medium text-slate-500 mt-0.5">ระดับน้ำผิวจราจร</div>
+          `;
+
+        const typeIconSvg = isTunnel
+          ? '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M3 21V10a9 9 0 0118 0v11M6 21V11a6 6 0 0112 0v10"/></svg>'
+          : '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.948c0-.621-.504-1.125-1.125-1.125H4.125C3.504 5.5 3 6.004 3 6.625v8.25"/></svg>';
 
         return `
-          <div class="p-1 font-sans min-w-[250px] max-w-[300px] text-slate-800 select-text">
-            <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-1.5">
-              <div>
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  ${isTunnel ? 'อุโมงค์ทางลอด (Underpass)' : 'ผิวจราจร กทม. (Road Sensor)'}
+          <div class="p-1 font-sans min-w-[260px] max-w-[300px] text-slate-800 select-text">
+            <div class="pr-5">
+              <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                <span style="color: ${cfg.bg}">${typeIconSvg}</span>
+                <span>${isTunnel ? 'อุโมงค์ทางลอด กทม.' : 'ผิวจราจร กทม.'}</span>
+              </div>
+              <div class="font-bold text-[15px] text-slate-900 leading-snug mt-0.5">${sensor.name}</div>
+              <div class="text-xs font-medium text-slate-500 mt-0.5">${districtLabel}</div>
+            </div>
+
+            <div class="mt-3 rounded-xl px-3 py-2.5 flex items-center justify-between gap-3 border" style="background-color: ${cfg.panelBg}; border-color: ${cfg.panelBorder};">
+              <div>${metricLeft}</div>
+              <div class="text-right flex-shrink-0">
+                <div class="inline-flex items-center gap-1.5 text-xs font-bold" style="color: ${cfg.statusText}">
+                  <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: ${cfg.bg}"></span>
+                  <span>${cfg.label}</span>
                 </div>
-                <div class="font-bold text-sm text-slate-900 leading-snug mt-0.5">${sensor.name}</div>
+                <div class="text-[10px] font-medium text-slate-500 mt-1 tabular-nums">${cfg.threshold}</div>
               </div>
             </div>
 
-            <div class="mt-2 space-y-1.5 text-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-slate-500">เขต:</span>
-                <span class="font-semibold text-slate-800">เขต${sensor.district || '-'}</span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-slate-500">ระดับน้ำ:</span>
-                <div>${waterDisplay}</div>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-slate-500">สถานะ:</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${cfg.badgeBg}">
-                  ${cfg.label}
-                </span>
-              </div>
-              <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-                <span>เวลาตรวจวัด:</span>
-                <span class="font-medium text-slate-700">${formattedTime}</span>
-              </div>
+            <div class="mt-2.5 flex items-center justify-between gap-3 text-[11px]">
+              <span class="text-slate-500">ตรวจวัดล่าสุด</span>
+              <span class="font-semibold text-slate-700 tabular-nums">${formattedTime}</span>
             </div>
 
-            <div class="text-[10px] text-blue-700 mt-2 font-medium flex items-center justify-between border-t border-slate-100 pt-1.5">
+            <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[10px] text-slate-500">
               <span>สำนักการระบายน้ำ กทม. (BMA DDS)</span>
-              <span class="font-mono text-slate-400">${sensor.id}</span>
+              <span class="font-medium text-slate-400 tabular-nums">${sensor.id}</span>
             </div>
           </div>
         `;
