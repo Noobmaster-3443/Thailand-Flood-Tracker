@@ -1920,98 +1920,121 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
         </div>
       )}
 
-      {/* Map Legend (Top Left, Collapsible on Mobile, with Icons and Text paired with Colors) */}
+      {/* Map Legend (Top Left, Collapsible on Mobile, with Severity Scale & Tabular Depth Thresholds) */}
       {mapViewMode === '2d' && (
-        <div className={`absolute top-[64px] lg:top-4 left-3 sm:left-4 z-[700] max-w-[240px] sm:max-w-xs transition-all ${isBottomSheetExpanded ? 'hidden lg:block' : ''}`}>
+        <div className={`absolute top-[64px] lg:top-4 left-3 sm:left-4 z-[700] transition-all ${isBottomSheetExpanded ? 'hidden lg:block' : ''}`}>
           <button
             type="button"
             onClick={() => setIsLegendOpen(!isLegendOpen)}
-            className="min-h-[44px] px-3.5 py-2.5 bg-white rounded-2xl shadow-md border border-slate-200/90 text-xs font-bold text-slate-800 flex items-center gap-1.5 hover:bg-slate-50 transition-all active:scale-95 cursor-pointer"
+            className={`min-h-[44px] px-3.5 py-2.5 bg-white/95 backdrop-blur-md rounded-2xl shadow-md border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+              isLegendOpen
+                ? 'border-blue-200 text-blue-700 bg-white'
+                : 'border-slate-200/90 text-slate-800 hover:bg-slate-50'
+            }`}
             aria-expanded={isLegendOpen}
             aria-label="คำอธิบายสัญลักษณ์"
           >
-            <ShieldCheck className="w-4 h-4 text-blue-600" />
+            <ShieldCheck className="w-4 h-4 text-blue-600 flex-shrink-0" />
             <span>สัญลักษณ์</span>
             {isLegendOpen ? (
-              <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronUp className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
             ) : (
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
             )}
           </button>
 
           {/* Legend Body */}
           {isLegendOpen && (
-            <div className="mt-2 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-3 space-y-2 text-xs w-[240px] sm:w-64 animate-in fade-in slide-in-from-top-1 duration-150">
-              {/* Water Levels */}
-              <div className="space-y-1">
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">ระดับน้ำสถานี</div>
-                <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-700">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-red-500 flex-shrink-0"></span>
-                    <span>ล้นตลิ่ง / วิกฤต</span>
+            <div className="mt-2 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-3.5 space-y-3 w-[256px] sm:w-[272px] animate-in fade-in slide-in-from-top-1 duration-150">
+              {/* Water Level Severity Ramp (Calm → Critical) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                    <Waves className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                    <span>ระดับน้ำสถานี</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-orange-500 flex-shrink-0"></span>
-                    <span>เตือนภัย (น้ำสูง)</span>
+                  <span className="text-[10px] text-slate-400 font-medium">ปกติ → ล้นตลิ่ง</span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="grid grid-cols-4 gap-1">
+                    <span className="h-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                    <span className="h-2 rounded-full bg-amber-400" aria-hidden="true" />
+                    <span className="h-2 rounded-full bg-orange-500" aria-hidden="true" />
+                    <span className="h-2 rounded-full bg-red-500" aria-hidden="true" />
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400 flex-shrink-0"></span>
-                    <span>เฝ้าระวัง</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 flex-shrink-0"></span>
+                  <div className="grid grid-cols-4 gap-1 text-[10px] font-medium text-slate-700 text-center">
                     <span>ปกติ</span>
+                    <span>เฝ้าระวัง</span>
+                    <span>เตือนภัย</span>
+                    <span className="text-red-600 font-semibold">วิกฤต</span>
                   </div>
                 </div>
               </div>
 
-              
-              {/* BMA Road & Underpass Flood Sensors Legend */}
-              <div className="space-y-1 pt-1.5 border-t border-slate-100">
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">เซนเซอร์น้ำท่วมถนน กทม. (BMA)</div>
-                <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-700">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 flex-shrink-0"></span>
-                    <span>ปกติ (&le; 5 ซม.)</span>
+              {/* BMA Road & Underpass Flood Sensors (Tabular Depth Rows) */}
+              <div className="space-y-2 pt-2.5 border-t border-slate-100">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                  <Car className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                  <span>น้ำท่วมถนน กทม. (BMA)</span>
+                </div>
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2 text-slate-700 font-medium">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 flex-shrink-0" />
+                      ปกติ
+                    </span>
+                    <span className="text-[11px] text-slate-500 tabular-nums">≤ 5 ซม.</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400 flex-shrink-0"></span>
-                    <span>เตือนภัย (5–10 ซม.)</span>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2 text-slate-700 font-medium">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-400 flex-shrink-0" />
+                      เตือนภัย
+                    </span>
+                    <span className="text-[11px] text-slate-500 tabular-nums">5–10 ซม.</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-red-500 flex-shrink-0"></span>
-                    <span>วิกฤต (&gt; 10 ซม.)</span>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2 text-slate-700 font-medium">
+                      <span className="w-2.5 h-2.5 rounded-full bg-red-500 flex-shrink-0" />
+                      วิกฤต
+                    </span>
+                    <span className="text-[11px] text-red-600 font-semibold tabular-nums">&gt; 10 ซม.</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-slate-500 flex-shrink-0"></span>
-                    <span>ออฟไลน์</span>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2 text-slate-500 font-medium">
+                      <span className="w-2.5 h-2.5 rounded-full bg-slate-400 flex-shrink-0" />
+                      ออฟไลน์
+                    </span>
+                    <span className="text-[11px] text-slate-400">ไม่มีสัญญาณ</span>
                   </div>
                 </div>
               </div>
 
-              {/* Hazard Icons */}
-              <div className="space-y-1 pt-1.5 border-t border-slate-100">
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">จุดแจ้งเตือนอื่น</div>
-                <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-700">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-cyan-600 flex-shrink-0"></span>
-                    <span>เขื่อน/อ่างฯ</span>
+              {/* Other Markers (Flex Wrap so 1 item never looks orphaned) */}
+              <div className="space-y-2 pt-2.5 border-t border-slate-100">
+                <div className="text-[11px] font-semibold text-slate-600">จุดแจ้งเตือนอื่น</div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-700 font-medium">
+                  <div className="inline-flex items-center gap-1.5">
+                    <span className="w-5 h-5 rounded-md bg-cyan-50 text-cyan-700 border border-cyan-200/70 flex items-center justify-center flex-shrink-0">
+                      <Gauge className="w-3 h-3" />
+                    </span>
+                    <span>เขื่อน / อ่างเก็บน้ำ</span>
                   </div>
                   {SHOW_STATIC_FLASH_FLOOD_ALERTS && (
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse flex-shrink-0"></span>
+                    <div className="inline-flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse flex-shrink-0" />
                       <span>น้ำป่าหลาก</span>
                     </div>
                   )}
                   {SHOW_STATIC_SHELTERS && (
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 flex-shrink-0"></span>
+                    <div className="inline-flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 flex-shrink-0" />
                       <span>ศูนย์พักพิง</span>
                     </div>
                   )}
                   {SHOW_STATIC_HIGHWAY_ALERTS && (
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500 flex-shrink-0"></span>
+                    <div className="inline-flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500 flex-shrink-0" />
                       <span>ทางหลวงท่วม</span>
                     </div>
                   )}
