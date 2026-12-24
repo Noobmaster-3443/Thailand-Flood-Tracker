@@ -722,74 +722,117 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
 
       // Lazy Popup creation on click
       marker.bindPopup(() => {
+        const typeLabel = isWater ? 'สถานีวัดระดับน้ำ' : isRoad ? 'จุดน้ำท่วมผิวทาง' : 'สถานีวัดฝน';
+        const statusTint: Record<SeverityLevel, { bg: string; border: string; text: string }> = {
+          red: { bg: '#fef2f2', border: '#fecaca', text: '#991b1b' },
+          orange: { bg: '#fff7ed', border: '#fed7aa', text: '#9a3412' },
+          yellow: { bg: '#fefce8', border: '#fef08a', text: '#854d0e' },
+          green: { bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46' },
+        };
+        const tint = statusTint[station.severity] || statusTint.yellow;
+
+        const hasWater = station.water_level_m_msl !== undefined && station.water_level_m_msl !== null;
+        const hasRain = !hasWater && station.rain_24h_mm !== undefined && station.rain_24h_mm !== null;
+        const hasRoadDepth = isRoad && station.water_depth_cm !== undefined && station.water_depth_cm !== null;
+
+        const metricHtml = hasWater
+          ? `
+            <div class="flex items-baseline gap-1 leading-none">
+              <span class="text-[22px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${station.water_level_m_msl}</span>
+              <span class="text-[11px] font-semibold" style="color: ${tint.text}">ม.รทก.</span>
+            </div>
+            <div class="text-[10px] text-slate-500 mt-1">ระดับตลิ่ง ${station.bank_level_m_msl ?? '-'} ม.</div>
+          `
+          : hasRoadDepth
+          ? `
+            <div class="flex items-baseline gap-1 leading-none">
+              <span class="text-[22px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${station.water_depth_cm}</span>
+              <span class="text-[11px] font-semibold" style="color: ${tint.text}">ซม.</span>
+            </div>
+            <div class="text-[10px] text-slate-500 mt-1">${station.passable_for_vehicles ? 'สัญจรได้' : 'ห้ามรถเล็กผ่าน'}</div>
+          `
+          : hasRain
+          ? `
+            <div class="flex items-baseline gap-1 leading-none">
+              <span class="text-[22px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${station.rain_24h_mm}</span>
+              <span class="text-[11px] font-semibold" style="color: ${tint.text}">มม.</span>
+            </div>
+            <div class="text-[10px] text-slate-500 mt-1">ปริมาณฝนสะสม 24 ชม.</div>
+          `
+          : `<div class="text-xs font-semibold" style="color: ${tint.text}">${isRoad ? 'ไม่มีข้อมูลสด' : station.severity_label}</div>`;
+
+        const dataStatusBadge =
+          station.data_status === 'LIVE'
+            ? { label: 'สด', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+            : station.data_status === 'STALE'
+            ? { label: 'ล่าช้า', cls: 'bg-amber-50 text-amber-700 border-amber-200' }
+            : station.data_status === 'STATIC'
+            ? { label: 'อ้างอิง', cls: 'bg-sky-50 text-sky-700 border-sky-200' }
+            : { label: 'ออฟไลน์', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+
+        const timeText = station.data_status === 'LIVE' && station.observed_at
+          ? (() => {
+              try {
+                const d = new Date(station.observed_at);
+                if (isNaN(d.getTime())) return station.observed_at;
+                const dStr = d.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Bangkok' });
+                const tStr = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' });
+                return `${dStr} ${tStr} น.`;
+              } catch {
+                return station.observed_at;
+              }
+            })()
+          : (() => {
+              if (station.source_agency === 'BMA DDS' || station.source_agency === 'BMA') {
+                const fetchTime = formatBangkokTime(station.fetched_at);
+                if (station.upstream_fetch_ok === false) {
+                  return `ดึงข้อมูลไม่สำเร็จ${fetchTime ? ` (ลองล่าสุด ${fetchTime} น.)` : ''} • ตำแหน่งอ้างอิง`;
+                }
+                return `ไม่มีข้อมูลตรวจวัดสด${fetchTime ? ` (เช็กล่าสุด ${fetchTime} น.)` : ''} • ตำแหน่งอ้างอิง`;
+              }
+              return 'แสดงตำแหน่งอ้างอิง';
+            })();
+
+        const statusText = (hasWater || hasRain)
+          ? station.severity_label.replace(/\s*\([^)]*\)\s*$/, '')
+          : station.severity_label;
+
         return `
-          <div class="p-1 font-sans min-w-[240px] text-slate-800 select-text">
-            <div class="font-bold text-sm text-slate-900 leading-snug">${station.name_th}</div>
-            <div class="text-xs text-slate-600 mt-1">
-              สถานะ: <b style="color: ${col.hex}">${station.severity_label}</b>
+          <div class="p-1 font-sans min-w-[260px] max-w-[300px] text-slate-800 select-text">
+            <div class="pr-5">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                <span class="w-4 h-4 rounded-md flex items-center justify-center flex-shrink-0" style="background-color: ${col.hex}">${iconSvg}</span>
+                <span>${typeLabel}</span>
+                <span class="text-slate-300">/</span>
+                <span class="font-medium text-slate-400 tabular-nums">${station.station_code}</span>
+              </div>
+              <div class="font-bold text-[15px] text-slate-900 leading-snug mt-0.5">${station.name_th}</div>
             </div>
-            ${station.water_level_m_msl
-              ? `<div class="text-xs text-slate-700 mt-0.5">ระดับน้ำ: <b>${station.water_level_m_msl} ม.รทก.</b> <span class="text-[10px] text-slate-400">(เมตรเหนือระดับน้ำทะเลปานกลาง)</span> (ตลิ่ง ${station.bank_level_m_msl} ม.)</div>`
-              : ''
-            }
-            ${station.rain_24h_mm
-              ? `<div class="text-xs text-slate-700 mt-0.5">ฝน 24 ชม.: <b>${station.rain_24h_mm} มม.</b></div>`
-              : ''
-            }
-            ${station.station_type === 'highway_flood'
-              ? `<div class="text-xs text-slate-700 mt-0.5">น้ำท่วมผิวจราจร: <b>${
-                  station.water_depth_cm !== undefined
-                    ? `${station.water_depth_cm} ซม. (${station.passable_for_vehicles ? 'สัญจรได้' : 'ห้ามรถเล็กผ่าน'})`
-                    : 'ไม่มีข้อมูลสด'
-                }</b></div>`
-              : ''
-            }
-            <div class="text-[11px] text-blue-700 mt-2 font-medium flex items-center justify-between border-t border-slate-100 pt-1.5">
-              <span>${station.source_name_th}</span>
-              <span class="px-1.5 py-0.2 rounded text-[9px] font-bold ${
-                station.data_status === 'LIVE' ? 'bg-emerald-100 text-emerald-800' :
-                station.data_status === 'STALE' ? 'bg-amber-100 text-amber-800' :
-                station.data_status === 'STATIC' ? 'bg-sky-100 text-sky-800' :
-                'bg-slate-100 text-slate-600'
-              }">${station.data_status || 'LIVE'}</span>
+
+            <div class="mt-2.5 rounded-xl px-3 py-2.5 flex items-center justify-between gap-3 border" style="background-color: ${tint.bg}; border-color: ${tint.border};">
+              <div>${metricHtml}</div>
+              <div class="text-right flex-shrink-0">
+                <div class="inline-flex items-center gap-1.5 text-xs font-bold" style="color: ${tint.text}">
+                  <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: ${col.hex}"></span>
+                  <span>${statusText}</span>
+                </div>
+              </div>
             </div>
-            ${station.data_status === 'LIVE' && station.observed_at
-              ? `<div class="text-[10px] text-slate-400 mt-0.5">ตรวจวัด: ${
-                  (() => {
-                    try {
-                      const d = new Date(station.observed_at);
-                      if (isNaN(d.getTime())) return station.observed_at;
-                      const dStr = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
-                      const tStr = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' });
-                      return `${dStr} ${tStr}`;
-                    } catch {
-                      return station.observed_at;
-                    }
-                  })()
-                } น.</div>`
-              : (() => {
-                  if (station.source_agency === 'BMA DDS' || station.source_agency === 'BMA') {
-                    const fetchTime = formatBangkokTime(station.fetched_at);
-                    if (station.upstream_fetch_ok === false) {
-                      const timeLabel = fetchTime ? ` (ลองล่าสุด ${fetchTime} น.)` : '';
-                      return `<div class="text-[10px] text-slate-400 mt-0.5">ดึงข้อมูลไม่สำเร็จ${timeLabel} • แสดงตำแหน่งอ้างอิง</div>`;
-                    }
-                    const timeLabel = fetchTime ? ` (ตรวจสอบล่าสุด ${fetchTime} น.)` : '';
-                    return `<div class="text-[10px] text-slate-400 mt-0.5">ไม่มีข้อมูลตรวจวัดสด${timeLabel} • แสดงตำแหน่งอ้างอิง</div>`;
-                  }
-                  return '<div class="text-[10px] text-slate-400 mt-0.5">สถานะ: แสดงตำแหน่งอ้างอิง</div>';
-                })()
-            }
+
+            <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px]">
+              <span class="text-slate-500 truncate">${station.source_name_th}</span>
+              <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold flex-shrink-0 ${dataStatusBadge.cls}">${dataStatusBadge.label}</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-1 tabular-nums">${station.data_status === 'LIVE' && station.observed_at ? `ตรวจวัดล่าสุด ${timeText}` : timeText}</div>
 
             <button
               type="button"
               data-action="open-station-detail"
               data-station-id="${station.id}"
               onclick="if(window.__openTelemetryStationById){window.__openTelemetryStationById('${station.id}');} if(window.dispatchEvent){window.dispatchEvent(new CustomEvent('open-telemetry-drawer',{detail:{type:'station',stationId:'${station.id}'}}));} return false;"
-              class="w-full mt-2.5 py-2 px-3 rounded-xl bg-blue-600 active:bg-blue-800 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer pointer-events-auto select-none border-none outline-none block text-center"
+              class="w-full mt-2.5 py-2 px-3 rounded-xl bg-blue-600 active:bg-blue-800 hover:bg-blue-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer pointer-events-auto select-none border-none outline-none"
             >
               <span>ดูรายละเอียด</span>
-              <svg class="w-3.5 h-3.5 pointer-events-none inline" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
             </button>
           </div>
         `;
