@@ -166,17 +166,16 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
 
   return (
     <div className={containerClasses}>
-      {/* Sleek Toolbar Row */}
-      <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 min-w-0">
-        {/* Left Control Group: Filters */}
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 sm:gap-2 flex-1 lg:flex-initial min-w-0">
-          {/* Province Selector */}
-          <div className="flex-shrink-0 max-w-[46%] sm:max-w-none">
-            <select
-              value={activeProvince}
-              onChange={(e) => handleProvinceChange(e.target.value)}
-              className="w-full px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-900 outline-none focus:border-blue-500 cursor-pointer transition-colors truncate"
-            >
+      {/* Sleek Toolbar Row: aligned 2-row grid on mobile/tablet, single row on desktop */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-center lg:flex lg:flex-nowrap lg:justify-between min-w-0">
+        {/* 1. Province Selector (Mobile Row 1 Left / Desktop Order 1) */}
+        <div className="order-1 lg:order-1 min-w-0 w-full lg:w-auto lg:flex-shrink-0">
+          <select
+            value={activeProvince}
+            onChange={(e) => handleProvinceChange(e.target.value)}
+            aria-label="เลือกจังหวัด"
+            className="w-full px-3 py-2 lg:py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-900 outline-none focus:border-blue-500 cursor-pointer transition-colors truncate"
+          >
               <option value="bangkok" className="bg-white text-slate-900 font-medium">
                 กรุงเทพมหานคร
               </option>
@@ -228,9 +227,9 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
             </select>
           </div>
 
-          {/* District or Region Selector */}
+          {/* 2. District or Region Selector (Desktop Order 2) */}
           {activeProvince === 'all' ? (
-            <div className="hidden md:block flex-shrink-0">
+            <div className="hidden lg:block lg:order-2 flex-shrink-0">
               <select
                 value={filter.district}
                 onChange={(e) => onFilterChange({ ...filter, district: e.target.value })}
@@ -246,7 +245,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               </select>
             </div>
           ) : (
-            <div className="hidden md:block flex-shrink-0">
+            <div className="hidden lg:block lg:order-2 flex-shrink-0">
               <select
                 value={filter.district}
                 onChange={(e) => onFilterChange({ ...filter, district: e.target.value })}
@@ -270,9 +269,9 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
             </div>
           )}
 
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[140px] lg:flex-initial lg:w-[200px]">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+          {/* 3. Search Input (Mobile Row 2 Left / Desktop Order 3) */}
+          <div className="order-3 lg:order-3 relative min-w-0 w-full lg:w-[200px] lg:flex-shrink-0">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
             <input
               type="text"
               placeholder={
@@ -282,20 +281,21 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               }
               value={filter.searchQuery}
               onChange={(e) => onFilterChange({ ...filter, searchQuery: e.target.value })}
-              className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-50 hover:bg-white focus:bg-white text-xs text-slate-900 placeholder-slate-400 border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 focus:outline-none transition-all font-normal"
+              className="w-full pl-8 pr-7 py-2 lg:py-1.5 rounded-xl bg-slate-50 hover:bg-white focus:bg-white text-xs text-slate-900 placeholder-slate-400 border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 focus:outline-none transition-all font-normal"
             />
             {filter.searchQuery && (
               <button
                 onClick={() => onFilterChange({ ...filter, searchQuery: '' })}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                aria-label="ล้างคำค้นหา"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          {/* Severity Selector */}
-          <div className="hidden lg:block flex-shrink-0">
+          {/* 4. Severity Selector (Desktop Order 4) */}
+          <div className="hidden lg:block lg:order-4 flex-shrink-0">
             <select
               value={filter.severity}
               onChange={(e) => onFilterChange({ ...filter, severity: e.target.value as any })}
@@ -313,12 +313,12 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
             </select>
           </div>
 
-          {/* Filter Details Toggle Button */}
+          {/* 5. Filter Details Toggle Button (Mobile Row 2 Right / Desktop Order 5) */}
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
             aria-expanded={isExpanded}
-            className={`flex-shrink-0 px-2.5 py-1.5 rounded-xl border flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
+            className={`order-4 lg:order-5 justify-self-end flex-shrink-0 px-3 lg:px-2.5 py-2 lg:py-1.5 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
               isExpanded
                 ? 'bg-slate-900 text-white border-slate-900'
                 : activeFilterCount > 0
@@ -344,11 +344,10 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               }`}
             />
           </button>
-        </div>
 
-        {/* Middle Control Group: Interactive Live Telemetry Metric Badges (Fills the empty space) */}
+        {/* Middle Control Group: Interactive Live Telemetry Metric Badges (Desktop Order 6) */}
         {isDocked && (
-          <div className="hidden lg:flex items-center gap-1 flex-1 min-w-0 px-1.5 overflow-x-auto no-scrollbar">
+          <div className="hidden lg:flex lg:order-6 items-center gap-1 flex-1 min-w-0 px-1.5 overflow-x-auto no-scrollbar">
             {/* Subtle separator */}
             <div className="h-4 w-px bg-slate-200/80 mx-0.5 flex-shrink-0" />
 
@@ -459,8 +458,8 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
           </div>
         )}
 
-        {/* Right Control Group: Total Counter & Live Auto-Refresh */}
-        <div className="flex items-center gap-2 flex-shrink-0 ml-auto lg:ml-0">
+        {/* Right Control Group: Total Counter & Live Auto-Refresh (Mobile Row 1 Right / Desktop Order 7) */}
+        <div className="order-2 lg:order-7 justify-self-end flex items-center gap-2 flex-shrink-0">
           {/* Total Stations Counter */}
           <div className="hidden xl:flex items-center gap-1 text-[11px] text-slate-500 font-medium whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
@@ -549,8 +548,8 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
 
           {/* Panel Body: Structured 2-Column Layout on Desktop */}
           <div className="p-3.5 space-y-3.5">
-            {/* Mobile District or Region Selector */}
-            <div className="md:hidden">
+            {/* Mobile & Tablet District or Region Selector */}
+            <div className="lg:hidden">
               <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
                 {activeProvince === 'all' ? 'เลือกภูมิภาค' : isBangkok ? 'เลือกเขต' : 'เลือกอำเภอ'}
               </label>
