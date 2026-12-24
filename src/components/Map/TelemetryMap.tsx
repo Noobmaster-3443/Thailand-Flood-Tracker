@@ -144,6 +144,14 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
   const [isLayersOpen, setIsLayersOpen] = useState<boolean>(false);
   const [isLegendOpen, setIsLegendOpen] = useState<boolean>(false);
   useEffect(() => { if (isBottomSheetExpanded) { setIsLayersOpen(false); setIsLegendOpen(false); } }, [isBottomSheetExpanded]);
+  useEffect(() => {
+    if (!isLayersOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsLayersOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isLayersOpen]);
 
   // 3D Terrain Map View State
   const [mapViewMode, setMapViewMode] = useState<'2d' | '3d'>('2d');
@@ -1418,15 +1426,16 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       {/* Layer Switches Box (Floating Popover Modal - Independent Stacking) */}
       {isLayersOpen && (
         <>
-          {/* Mobile backdrop */}
-          <div 
-            className="fixed inset-0 bg-slate-900/30 z-[780] sm:hidden"
+          {/* Click-outside backdrop (dimmed on mobile, transparent on desktop) */}
+          <div
+            className="fixed inset-0 bg-slate-900/30 sm:bg-transparent z-[780]"
             onClick={() => setIsLayersOpen(false)}
+            aria-hidden="true"
           />
           <div
             role="dialog"
             aria-label="ชั้นข้อมูลแผนที่"
-            className="fixed top-[118px] inset-x-3 sm:inset-x-auto sm:right-4 sm:top-[64px] z-[800] bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_16px_40px_-12px_rgba(15,23,42,0.22)] border border-slate-200/80 text-slate-800 sm:w-[316px] max-w-sm animate-in fade-in slide-in-from-top-2 duration-200 max-h-[68vh] overflow-y-auto"
+            className="absolute top-[64px] lg:top-4 inset-x-3 sm:inset-x-auto sm:right-[156px] lg:right-[160px] z-[800] bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_16px_40px_-12px_rgba(15,23,42,0.22)] border border-slate-200/80 text-slate-800 sm:w-[316px] max-w-sm animate-in fade-in slide-in-from-top-2 duration-200 max-h-[calc(100%-80px)] lg:max-h-[calc(100%-32px)] overflow-y-auto"
           >
             {/* Header */}
             <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-4 pt-3.5 pb-2.5 border-b border-slate-100 flex items-start justify-between gap-2">
