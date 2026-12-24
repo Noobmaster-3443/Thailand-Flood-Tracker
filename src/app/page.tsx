@@ -603,6 +603,7 @@ export default function HomePage() {
                 lastUpdated={lastUpdated}
                 thaiWaterStatus={coverage?.providers?.thaiwater}
                 availableDistricts={availableDistricts}
+                variant="docked"
               />
 
               {/* Provincial Status Card */}

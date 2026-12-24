@@ -127,36 +127,35 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
       )}
 
       {/* 4 Core Status Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         {/* 1. จุดล้นตลิ่ง (Critical) */}
-        <div 
+        <div
           onClick={() => onFilterSeverity && onFilterSeverity('red')}
-          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer shadow-xs hover:shadow-md bg-white ${
-            overflowStations.length > 0 
-              ? 'border-red-300 hover:border-red-400' 
-              : 'border-slate-200 hover:border-slate-300'
+          className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
+            overflowStations.length > 0
+              ? 'bg-red-50/40 border-red-300 hover:border-red-400'
+              : 'bg-slate-50/60 border-slate-200 hover:border-slate-300'
           }`}
         >
-          <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-500">
-            <span className="font-semibold flex items-center gap-1 sm:gap-1.5 text-red-700 truncate">
-              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-red-600 animate-pulse flex-shrink-0"></span>
-              <span className="truncate">น้ำล้นตลิ่งวิกฤต</span>
+          <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs">
+            <span className={`font-semibold truncate ${overflowStations.length > 0 ? 'text-red-700' : 'text-slate-600'}`}>
+              น้ำล้นตลิ่งวิกฤต
             </span>
-            <Waves className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-red-600 flex-shrink-0" />
+            <Waves className={`w-3.5 h-3.5 flex-shrink-0 ${overflowStations.length > 0 ? 'text-red-600' : 'text-slate-400'}`} />
           </div>
-          <div className="mt-0.5 sm:mt-1 flex items-baseline justify-between">
+          <div className="mt-1.5 flex flex-col gap-0.5">
             {activeStations.length === 0 ? (
-              <span className="text-xs sm:text-sm font-bold text-slate-500 leading-tight">
+              <span className="text-xs sm:text-sm font-semibold text-slate-500 leading-tight">
                 ไม่มีข้อมูลสด
               </span>
             ) : (
               <>
-                <span className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
+                <div className={`text-lg sm:text-xl font-bold tabular-nums leading-none ${overflowStations.length > 0 ? 'text-red-700' : 'text-slate-500'}`}>
                   {overflowStations.length}
-                  <span className="text-[10px] sm:text-xs font-semibold text-slate-500 ml-1">สถานี</span>
-                </span>
+                  <span className="text-[11px] font-normal text-slate-500 ml-1">สถานี</span>
+                </div>
                 {overflowStations[0] && (
-                  <span className="text-[9px] sm:text-[10px] font-bold text-red-700 truncate max-w-[70px] sm:max-w-[110px] bg-red-50 border border-red-200 px-1 sm:px-1.5 py-0.5 rounded">
+                  <span className="text-[10px] font-medium text-red-700 truncate">
                     {overflowStations[0].station_code}
                   </span>
                 )}
@@ -166,29 +165,32 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
         </div>
 
         {/* 2. จุดจ่อล้น / เตือนภัย */}
-        <div 
+        <div
           onClick={() => onFilterSeverity && onFilterSeverity('orange')}
-          className="p-2 sm:p-2.5 rounded-xl bg-white border border-slate-200 hover:border-orange-300 transition-all cursor-pointer shadow-xs hover:shadow-md"
+          className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
+            warningStations.length > 0
+              ? 'bg-amber-50/50 border-amber-300 hover:border-amber-400'
+              : 'bg-slate-50/60 border-slate-200 hover:border-slate-300'
+          }`}
         >
-          <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-500">
-            <span className="font-semibold text-orange-700 flex items-center gap-1 sm:gap-1.5 truncate">
-              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-orange-500 flex-shrink-0"></span>
-              <span className="truncate">จ่อล้น / เตือนภัย</span>
+          <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs">
+            <span className={`font-semibold truncate ${warningStations.length > 0 ? 'text-amber-800' : 'text-slate-600'}`}>
+              จ่อล้น / เตือนภัย
             </span>
-            <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-500 flex-shrink-0" />
+            <AlertTriangle className={`w-3.5 h-3.5 flex-shrink-0 ${warningStations.length > 0 ? 'text-amber-600' : 'text-slate-400'}`} />
           </div>
-          <div className="mt-0.5 sm:mt-1 flex items-baseline justify-between">
+          <div className="mt-1.5 flex flex-col gap-0.5">
             {activeStations.length === 0 ? (
-              <span className="text-xs sm:text-sm font-bold text-slate-500 leading-tight">
+              <span className="text-xs sm:text-sm font-semibold text-slate-500 leading-tight">
                 ไม่มีข้อมูลสด
               </span>
             ) : (
               <>
-                <span className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
+                <div className={`text-lg sm:text-xl font-bold tabular-nums leading-none ${warningStations.length > 0 ? 'text-slate-900' : 'text-slate-500'}`}>
                   {warningStations.length}
-                  <span className="text-[10px] sm:text-xs font-semibold text-slate-500 ml-1">จุด</span>
-                </span>
-                <span className="text-[9px] sm:text-[10px] text-slate-500 truncate max-w-[70px] sm:max-w-none">
+                  <span className="text-[11px] font-normal text-slate-500 ml-1">จุด</span>
+                </div>
+                <span className="text-[10px] text-slate-500 truncate">
                   {warningStations[0] ? `อ.${warningStations[0].district}` : 'เฝ้าระวัง'}
                 </span>
               </>
@@ -197,90 +199,90 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
         </div>
 
         {/* 3. ถนนถูกตัดขาด / รถเล็กผ่านไม่ได้ */}
-        <div 
+        <div
           onClick={() => onFilterRoad && onFilterRoad()}
-          className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer shadow-xs hover:shadow-md bg-white ${
-            impassableRoads.length > 0 
-              ? 'border-amber-400 hover:border-amber-500' 
-              : 'border-slate-200 hover:border-slate-300'
+          className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
+            impassableRoads.length > 0
+              ? 'bg-amber-50/50 border-amber-300 hover:border-amber-400'
+              : 'bg-slate-50/60 border-slate-200 hover:border-slate-300'
           }`}
         >
-          <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-500">
-            <span className="font-semibold text-amber-900 flex items-center gap-1 sm:gap-1.5 truncate">
-              <Car className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
+          <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs">
+            <span className={`font-semibold flex items-center gap-1 truncate ${impassableRoads.length > 0 ? 'text-amber-900' : 'text-slate-600'}`}>
+              <Car className={`w-3.5 h-3.5 flex-shrink-0 ${impassableRoads.length > 0 ? 'text-amber-600' : 'text-slate-400'}`} />
               <span className="truncate">ทางหลวงน้ำท่วม</span>
             </span>
-            <span className="text-[9px] sm:text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1 py-0.2 rounded flex-shrink-0">
+            <span className="text-[9px] font-semibold text-slate-500 bg-white border border-slate-200 px-1 py-0.5 rounded flex-shrink-0 leading-none">
               DOH
             </span>
           </div>
-          <div className="mt-0.5 sm:mt-1 flex items-baseline justify-between">
-            <span className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
+          <div className="mt-1.5 flex flex-col gap-0.5">
+            <div className={`text-lg sm:text-xl font-bold tabular-nums leading-none ${impassableRoads.length > 0 ? 'text-slate-900' : 'text-slate-500'}`}>
               {impassableRoads.length}
-              <span className="text-[10px] sm:text-xs font-semibold text-slate-500 ml-1">จุดทางขาด</span>
-            </span>
-            <span className="text-[9px] sm:text-[10px] font-bold text-red-600 truncate max-w-[70px]">
+              <span className="text-[11px] font-normal text-slate-500 ml-1">จุดทางขาด</span>
+            </div>
+            <span className={`text-[10px] font-medium truncate ${impassableRoads.length > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
               {impassableRoads[0] ? impassableRoads[0].route_number : (highwayAlerts[0] ? highwayAlerts[0].route_number : 'ปกติ')}
             </span>
           </div>
         </div>
 
         {/* 4. เขื่อน / อ่างเก็บน้ำหลัก (หรือ เซนเซอร์น้ำท่วมถนน หากเป็น กทม.) */}
-        {selectedProvince === 'bangkok' && bmaRoadSensors.length > 0 ? (
-          <div 
-            onClick={() => onFilterRoad && onFilterRoad()}
-            className="p-2 sm:p-2.5 rounded-xl bg-white border border-blue-200 hover:border-blue-400 transition-all cursor-pointer shadow-xs hover:shadow-md"
-          >
-            <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-500">
-              <span className="font-semibold text-blue-900 flex items-center gap-1 sm:gap-1.5 truncate">
-                <Car className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
-                <span className="truncate">เซนเซอร์ถนน กทม.</span>
-              </span>
-              <span className="text-[9px] sm:text-[10px] text-blue-700 bg-blue-50 px-1 py-0.2 rounded font-bold flex-shrink-0">
-                BMA
-              </span>
+        {selectedProvince === 'bangkok' && bmaRoadSensors.length > 0 ? (() => {
+          const floodedCount = bmaRoadSensors.filter((s) => s.status === 'critical' || s.status === 'warning' || (s.waterLevelCm ?? 0) > 0).length;
+          return (
+            <div
+              onClick={() => onFilterRoad && onFilterRoad()}
+              className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
+                floodedCount > 0
+                  ? 'bg-amber-50/50 border-amber-300 hover:border-amber-400'
+                  : 'bg-slate-50/60 border-slate-200 hover:border-blue-300'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs">
+                <span className="font-semibold text-slate-700 flex items-center gap-1 truncate">
+                  <Car className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                  <span className="truncate">เซนเซอร์ถนน กทม.</span>
+                </span>
+                <span className="text-[9px] font-semibold text-blue-700 bg-white border border-blue-200/80 px-1 py-0.5 rounded flex-shrink-0 leading-none">
+                  BMA
+                </span>
+              </div>
+              <div className="mt-1.5 flex flex-col gap-0.5">
+                <div className="text-lg sm:text-xl font-bold tabular-nums text-slate-900 leading-none">
+                  {bmaRoadSensors.length}
+                  <span className="text-[11px] font-normal text-slate-500 ml-1">จุดตรวจ</span>
+                </div>
+                <span className={`text-[10px] font-medium ${floodedCount > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+                  {floodedCount > 0 ? `ท่วม ${floodedCount} จุด` : 'ปกติทุกจุด'}
+                </span>
+              </div>
             </div>
-            <div className="mt-0.5 sm:mt-1 flex items-baseline justify-between">
-              <span className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
-                {bmaRoadSensors.length}
-                <span className="text-[10px] sm:text-xs font-semibold text-slate-500 ml-1">จุดตรวจ</span>
-              </span>
-              {(() => {
-                const floodedCount = bmaRoadSensors.filter((s) => s.status === 'critical' || s.status === 'warning' || (s.waterLevelCm ?? 0) > 0).length;
-                return (
-                  <span className={`text-[9px] sm:text-[10px] font-bold px-1.5 py-0.2 rounded ${
-                    floodedCount > 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'
-                  }`}>
-                    {floodedCount > 0 ? `ท่วม ${floodedCount} จุด` : 'ปกติทุกจุด'}
-                  </span>
-                );
-              })()}
-            </div>
-          </div>
-        ) : (
-          <div 
+          );
+        })() : (
+          <div
             onClick={() => activeDam && onOpenDam && onOpenDam(activeDam)}
-            className={`p-2 sm:p-2.5 rounded-xl bg-white border transition-all shadow-xs ${
-              activeDam ? 'border-slate-200 hover:border-cyan-300 cursor-pointer hover:shadow-md' : 'border-slate-100 opacity-80 cursor-default'
+            className={`p-2.5 rounded-xl border transition-colors ${
+              activeDam ? 'bg-slate-50/60 border-slate-200 hover:border-cyan-300 cursor-pointer' : 'bg-slate-50/40 border-slate-200 opacity-80 cursor-default'
             }`}
           >
-            <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-500">
-              <span className="font-semibold text-cyan-800 flex items-center gap-1 sm:gap-1.5 truncate">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs">
+              <span className="font-semibold text-slate-700 flex items-center gap-1 truncate">
                 <Gauge className="w-3.5 h-3.5 text-cyan-600 flex-shrink-0" />
                 <span className="truncate">{activeDam ? activeDam.name_th : 'เขื่อนในพื้นที่'}</span>
               </span>
-              <span className="text-[9px] sm:text-[10px] text-cyan-700 bg-cyan-50 px-1 py-0.2 rounded font-bold flex-shrink-0">
+              <span className="text-[9px] font-semibold text-cyan-700 bg-white border border-cyan-200/80 px-1 py-0.5 rounded flex-shrink-0 leading-none">
                 {activeDam ? `${activeDam.capacity_percentage}%` : 'RID'}
               </span>
             </div>
-            <div className="mt-0.5 sm:mt-1 flex items-baseline justify-between">
-              <span className="text-lg sm:text-xl font-black text-cyan-950 leading-tight">
+            <div className="mt-1.5 flex flex-col gap-0.5">
+              <div className="text-lg sm:text-xl font-bold tabular-nums text-slate-900 leading-none">
                 {activeDam ? activeDam.current_storage_mcm : '-'}
-                <span className="text-[10px] sm:text-xs font-semibold text-slate-500 ml-1">
+                <span className="text-[11px] font-normal text-slate-500 ml-1">
                   {activeDam ? 'ล้าน ลบ.ม.' : 'ไม่มีเขื่อนใหญ่'}
                 </span>
-              </span>
-              <span className="text-[9px] sm:text-[10px] text-slate-500 truncate max-w-[70px]">
+              </div>
+              <span className="text-[10px] text-slate-500 truncate">
                 {activeDam ? `ระบาย ${activeDam.outflow_mcm_day} ลบ.ม./วัน` : 'ปกติ'}
               </span>
             </div>
