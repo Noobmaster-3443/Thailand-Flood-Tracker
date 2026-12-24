@@ -673,19 +673,11 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
                 ข้อมูลล่าช้า
               </span>
             ) : air?.isFallback ? (
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200 flex-shrink-0">
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-600 border border-slate-200 flex-shrink-0">
                 โมเดลสำรอง
               </span>
             ) : null}
           </div>
-
-          {(air?.isFallback || air?.status === 'STALE') && (
-            <div className="mb-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80 px-3 py-1.5 text-[10px] text-amber-900 leading-relaxed">
-              {air?.status === 'STALE'
-                ? `กำลังแสดงข้อมูลล่าสุดที่บันทึกไว้ (${air.observedAt || 'ไม่ระบุเวลา'}) เนื่องจากเชื่อมต่ออัปเดตสดไม่สำเร็จ`
-                : 'เชื่อมต่อสถานีวัดจริง Air4Thai ไม่สำเร็จ จึงแสดงค่าประมาณจากโมเดลสากล Open-Meteo (ความละเอียดหยาบกว่าเซ็นเซอร์จริง)'}
-            </div>
-          )}
 
           {!air?.topWorst?.length ? (
             <div className="py-6 text-center text-xs text-slate-500">

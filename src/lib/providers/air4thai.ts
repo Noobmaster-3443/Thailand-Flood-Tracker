@@ -1,9 +1,9 @@
 /**
  * Thailand Live Air Quality Provider (Overall AQI + Dominant Pollutant)
- * Primary: Pollution Control Department (PCD) Air4Thai official endpoint
- *          Parses overall AQI, dominant pollutant (`param`), PM2.5, PM10, O3, CO, NO2, SO2.
- * Fallback: Open-Meteo Air Quality batch API (12 major provinces across 6 regions)
- *           for serverless/international regions where Air4Thai may be unreachable.
+ * Priority:
+ *   1. Pollution Control Department (PCD) Air4Thai official endpoint (TH_AQI)
+ *   2. WAQI (aqicn.org) real ground stations across Thailand when WAQI_API_TOKEN is set (US_AQI)
+ *   3. Open-Meteo Air Quality batch model fallback (12 major provinces, US_AQI)
  * Always reports the actual responding source, scale (TH_AQI / US_AQI), and fallback status honestly.
  */
 
@@ -15,6 +15,21 @@ import {
 } from '@/types/insights';
 
 const AIR4THAI_URL = 'https://air4thai.pcd.go.th/services/getNewAQI_JSON.php';
+
+const WAQI_TH_PROVINCES = [
+  { id: 'waqi-bkk', provinceTh: 'กรุงเทพมหานคร', nameTh: 'กรุงเทพมหานคร', query: 'bangkok' },
+  { id: 'waqi-cnx', provinceTh: 'เชียงใหม่', nameTh: 'เชียงใหม่', query: 'chiang-mai' },
+  { id: 'waqi-cri', provinceTh: 'เชียงราย', nameTh: 'เชียงราย', query: 'chiang-rai' },
+  { id: 'waqi-kkc', provinceTh: 'ขอนแก่น', nameTh: 'ขอนแก่น', query: 'khon-kaen' },
+  { id: 'waqi-kor', provinceTh: 'นครราชสีมา', nameTh: 'นครราชสีมา', query: 'nakhon-ratchasima' },
+  { id: 'waqi-ubn', provinceTh: 'อุบลราชธานี', nameTh: 'อุบลราชธานี', query: 'ubon-ratchathani' },
+  { id: 'waqi-pri', provinceTh: 'ปราจีนบุรี', nameTh: 'ปราจีนบุรี', query: 'prachin-buri' },
+  { id: 'waqi-cbr', provinceTh: 'ชลบุรี', nameTh: 'ชลบุรี', query: 'chon-buri' },
+  { id: 'waqi-ssk', provinceTh: 'สมุทรสาคร', nameTh: 'สมุทรสาคร', query: 'samut-sakhon' },
+  { id: 'waqi-kan', provinceTh: 'กาญจนบุรี', nameTh: 'กาญจนบุรี', query: 'kanchanaburi' },
+  { id: 'waqi-sur', provinceTh: 'สุราษฎร์ธานี', nameTh: 'สุราษฎร์ธานี', query: 'surat-thani' },
+  { id: 'waqi-ska', provinceTh: 'สงขลา', nameTh: 'หาดใหญ่', query: 'hat-yai' },
+];
 
 const OPEN_METEO_TH_POINTS = [
   { id: 'om-bkk', provinceTh: 'กรุงเทพมหานคร', nameTh: 'พื้นที่กรุงเทพฯ (โมเดล)', lat: 13.7563, lng: 100.5018 },
@@ -184,6 +199,97 @@ function buildSummary(
   };
 }
 
+async function fetchWaqiThailand(
+  token: string,
+  timeoutMs: number = 7000
+): Promise<AirQualitySummary | null> {
+  const results = await Promise.allSettled(
+    WAQI_TH_PROVINCES.map(async (pt) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const url = `https://api.waqi.info/feed/${encodeURIComponent(pt.query)}/?token=${encodeURIComponent(token)}`;
+        const res = await fetch(url, {
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+          next: { revalidate: 900 },
+        });
+        clearTimeout(timer);
+        if (!res.ok) return null;
+        const json = await res.json();
+        if (json?.status !== 'ok' || !json?.data) return null;
+
+        const d = json.data;
+        const aqiVal = parsePositiveOrNull(d?.aqi);
+        if (aqiVal === null) return null;
+
+        const iaqi = d?.iaqi || {};
+        const pm25Val = parsePositiveOrNull(iaqi?.pm25?.v);
+        const pm10Val = parsePositiveOrNull(iaqi?.pm10?.v);
+        const o3Val = parsePositiveOrNull(iaqi?.o3?.v);
+
+        const rawParam = String(d?.dominentpol || '').trim().toUpperCase();
+        const paramKey =
+          rawParam && POLLUTANT_META[rawParam] ? rawParam : pm25Val !== null ? 'PM25' : null;
+        const meta = paramKey ? POLLUTANT_META[paramKey] : null;
+        const dominantValue = paramKey
+          ? parsePositiveOrNull(iaqi?.[paramKey.toLowerCase()]?.v)
+          : null;
+
+        const rawTime = String(d?.time?.s || '');
+        const observedAt = rawTime ? rawTime.slice(0, 16) : '';
+        const finalAqi = Math.round(aqiVal);
+        const { level, labelTh, colorClass } = classifyAqi(finalAqi, 'US_AQI');
+
+        const station: AirQualityStation = {
+          stationId: pt.id,
+          nameTh: String(d?.city?.name || pt.nameTh),
+          areaTh: `จ.${pt.provinceTh}`,
+          provinceTh: pt.provinceTh,
+          aqi: finalAqi,
+          aqiScale: 'US_AQI',
+          dominantParam: paramKey,
+          dominantLabelTh: meta?.labelTh || 'ดัชนีรวม',
+          dominantValue,
+          dominantUnit: meta?.unit || '',
+          pm25: pm25Val,
+          pm10: pm10Val,
+          o3: o3Val,
+          level,
+          levelLabelTh: labelTh,
+          colorClass,
+          observedAt,
+        };
+        return station;
+      } catch {
+        clearTimeout(timer);
+        return null;
+      }
+    })
+  );
+
+  const stations: AirQualityStation[] = [];
+  let latestObserved: string | null = null;
+  for (const r of results) {
+    if (r.status === 'fulfilled' && r.value) {
+      stations.push(r.value);
+      if (r.value.observedAt && (!latestObserved || r.value.observedAt > latestObserved)) {
+        latestObserved = r.value.observedAt;
+      }
+    }
+  }
+
+  if (stations.length === 0) return null;
+
+  return buildSummary(
+    stations,
+    'WAQI (สถานีจริงทั่วไทย)',
+    latestObserved,
+    'US_AQI',
+    false
+  );
+}
+
 async function fetchOpenMeteoAirQualityFallback(
   timeoutMs: number = 6000
 ): Promise<AirQualitySummary | null> {
@@ -231,7 +337,6 @@ async function fetchOpenMeteoAirQualityFallback(
       const finalAqi = aqiVal !== null ? Math.round(aqiVal) : 0;
       const { level, labelTh, colorClass } = classifyAqi(finalAqi, 'US_AQI');
 
-      // Open-Meteo returns US AQI directly; note primary tracked particulate honestly
       const hasPm25 = pm25Val !== null;
       stations.push({
         stationId: pt.id,
@@ -258,7 +363,7 @@ async function fetchOpenMeteoAirQualityFallback(
 
     return buildSummary(
       stations,
-      'Open-Meteo Air Quality (โมเดลสำรองสากล)',
+      'Open-Meteo Air Quality (โมเดลสำรอง)',
       latestObserved,
       'US_AQI',
       true
@@ -272,6 +377,7 @@ async function fetchOpenMeteoAirQualityFallback(
 export async function fetchAir4ThaiSummary(
   timeoutMs: number = 8000
 ): Promise<AirQualitySummary> {
+  // 1. Primary: Official PCD Air4Thai
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -321,7 +427,8 @@ export async function fetchAir4ThaiSummary(
         }
 
         const rawParam = String(last?.AQI?.param || '').trim().toUpperCase();
-        const paramKey = rawParam && POLLUTANT_META[rawParam] ? rawParam : pm25Val !== null ? 'PM25' : null;
+        const paramKey =
+          rawParam && POLLUTANT_META[rawParam] ? rawParam : pm25Val !== null ? 'PM25' : null;
         const meta = paramKey ? POLLUTANT_META[paramKey] : null;
         const dominantValue = paramKey ? parsePositiveOrNull(last?.[paramKey]?.value) : null;
 
@@ -363,7 +470,16 @@ export async function fetchAir4ThaiSummary(
     clearTimeout(timer);
   }
 
-  // Fallback to Open-Meteo Air Quality API when Air4Thai is unreachable from serverless region
+  // 2. Secondary: WAQI real ground stations (reliable from Vercel sin1 / overseas IPs)
+  const waqiToken = process.env.WAQI_API_TOKEN?.trim();
+  if (waqiToken) {
+    const waqiSummary = await fetchWaqiThailand(waqiToken, 7000);
+    if (waqiSummary) {
+      return waqiSummary;
+    }
+  }
+
+  // 3. Final fallback: Open-Meteo Air Quality model
   const fallback = await fetchOpenMeteoAirQualityFallback(6000);
   if (fallback) {
     return fallback;
