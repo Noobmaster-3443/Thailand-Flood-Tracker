@@ -110,7 +110,7 @@ export const MobileDashboardBottomSheet: React.FC<MobileDashboardBottomSheetProp
   return (
     <div
       ref={sheetRef}
-      className={`fixed inset-x-0 bottom-0 z-[800] transition-transform duration-300 ease-out will-change-transform flex flex-col bg-white/95 backdrop-blur-md rounded-t-3xl shadow-[0_-8px_30px_rgba(0,0,0,0.15)] border-t border-slate-200/90 font-sans ${getTranslateStyle()} lg:hidden`}
+      className={`fixed inset-x-0 bottom-0 z-[800] transition-transform duration-300 ease-out will-change-transform flex flex-col bg-white rounded-t-2xl shadow-[0_-4px_20px_rgba(15,23,42,0.10)] border-t border-slate-200 font-sans ${getTranslateStyle()} lg:hidden`}
       style={{
         maxHeight: 'calc(100dvh - env(safe-area-inset-top, 0px) - 4.5rem)',
         height: 'calc(100dvh - env(safe-area-inset-top, 0px) - 4.5rem)',
@@ -123,37 +123,45 @@ export const MobileDashboardBottomSheet: React.FC<MobileDashboardBottomSheetProp
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onClick={handleHeaderTap}
-        className="w-full flex-shrink-0 cursor-pointer select-none px-4 pt-2 pb-2.5 bg-white/80 active:bg-slate-100/80 transition-colors rounded-t-3xl border-b border-slate-100"
+        className="w-full flex-shrink-0 cursor-pointer select-none px-4 pt-2 pb-2.5 bg-white active:bg-slate-50 transition-colors rounded-t-2xl border-b border-slate-200/80"
       >
         {/* Grab Pill */}
-        <div className="w-12 h-1.5 bg-slate-300 hover:bg-slate-400 rounded-full mx-auto mb-2 transition-colors" />
+        <div className="w-9 h-1 bg-slate-300 rounded-full mx-auto mb-2" />
 
         {/* Peek Summary Header (Always visible in collapsed & intermediate) */}
         <div className="flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-blue-600 flex-shrink-0 animate-pulse" />
-            <span className="font-bold text-slate-900 truncate">
+            <span
+              className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                criticalCount > 0
+                  ? 'bg-red-600 animate-pulse'
+                  : warningCount > 0
+                  ? 'bg-amber-500'
+                  : 'bg-emerald-500'
+              }`}
+            />
+            <span className="font-semibold text-sm text-slate-900 truncate">
               {activeProvinceName}
             </span>
-            <span className="text-[11px] text-slate-500 font-medium">
-              ({totalActiveStations} จุดตรวจ)
+            <span className="text-[11px] text-slate-500 font-normal tabular-nums flex-shrink-0">
+              {totalActiveStations} จุดสด
             </span>
           </div>
 
           {/* Quick Pill Status Indicators */}
           <div className="flex items-center gap-1.5 flex-shrink-0">
             {criticalCount > 0 ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500 text-white shadow-2xs animate-pulse">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-red-600 text-white">
                 <span className="w-1.5 h-1.5 rounded-full bg-white" />
                 <span>{criticalCount} ล้นตลิ่ง</span>
               </span>
             ) : warningCount > 0 ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white shadow-2xs">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-amber-500 text-white">
                 <span className="w-1.5 h-1.5 rounded-full bg-white" />
                 <span>{warningCount} เตือนภัย</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80">
                 <span>ปกติทุกจุด</span>
               </span>
             )}
@@ -254,8 +262,8 @@ export const MobileDashboardBottomSheet: React.FC<MobileDashboardBottomSheetProp
       </div>
 
       {/* Sheet Scrollable Body */}
-      <div 
-        className="flex-1 overflow-y-auto overscroll-contain px-3 py-3 space-y-3"
+      <div
+        className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 space-y-3"
         style={{
           WebkitOverflowScrolling: 'touch',
         }}
