@@ -70,7 +70,7 @@ function buildDatumNote(
     return 'ค่าที่วัดได้สูงกว่าระดับตลิ่งอ้างอิงมาก ควรตรวจสอบกับหน่วยงานเจ้าของสถานี';
   }
   if (provinceId === 'bangkok' && ((bankLevelMsl !== undefined && bankLevelMsl >= 15) || (groundLevelMsl !== undefined && groundLevelMsl < -4))) {
-    return 'สถานีนี้ใช้ฐานระดับอ้างอิงเฉพาะจุด แนะนำดูค่าระยะห่างจากตลิ่งและ % ความจุแทนเลข ม.รทก.';
+    return 'ฐานอ้างอิงเฉพาะจุด (ดูค่าระยะตลิ่งและ %)';
   }
   return undefined;
 }
@@ -196,9 +196,11 @@ export async function fetchThaiWaterWaterLevels(timeoutMs: number = 8000): Promi
           statusParts.push(`ความจุลำน้ำ ${storagePercent.toFixed(0)}%`);
         }
         if (trend === 'rising' && deltaM !== undefined) {
-          statusParts.push(`เพิ่มขึ้น ${Math.round(Math.abs(deltaM) * 100)} ซม.`);
+          const absM = Math.abs(deltaM);
+          statusParts.push(absM >= 1 ? `เพิ่มขึ้น ${absM.toFixed(2)} ม.` : `เพิ่มขึ้น ${Math.round(absM * 100)} ซม.`);
         } else if (trend === 'falling' && deltaM !== undefined) {
-          statusParts.push(`ลดลง ${Math.round(Math.abs(deltaM) * 100)} ซม.`);
+          const absM = Math.abs(deltaM);
+          statusParts.push(absM >= 1 ? `ลดลง ${absM.toFixed(2)} ม.` : `ลดลง ${Math.round(absM * 100)} ซม.`);
         } else if (trend === 'stable') {
           statusParts.push('ทรงตัว');
         }
