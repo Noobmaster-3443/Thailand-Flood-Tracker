@@ -134,6 +134,7 @@ export const ApiStatusMenu: React.FC<ApiStatusMenuProps> = ({
       scope: 'ระดับน้ำทะเลหนุนสูง ป้อมพระจุลจอมเกล้า',
       status: providers?.navyTide ?? 'UNAVAILABLE',
       observedAt: observedMap?.navyTide,
+      isOverThreshold: isTimestampOverAge(observedMap?.navyTide, TELEMETRY_VERY_STALE_MS),
       url: 'https://www.hydro.navy.mi.th',
       icon: Anchor,
     },

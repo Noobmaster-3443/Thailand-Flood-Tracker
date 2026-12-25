@@ -1,6 +1,8 @@
 import { HighTideAlert } from '@/types/telemetry';
 import { DataResult, DataStatus } from './types';
 import { OFFICIAL_HIGH_TIDE, BANGKOK_HIGH_TIDE } from '@/data/open-data-telemetry';
+import { getWithCache } from '@/lib/cache/server-cache';
+import { evaluateDataFreshness, TELEMETRY_STALE_MS } from '@/lib/format/bangkok-time';
 import { fetchThaiWaterWaterLevels } from './thaiwater';
 
 const COASTAL_PROVINCES = new Set([
@@ -31,31 +33,33 @@ export async function fetchNavyTide(provinceId: string = 'bangkok'): Promise<Dat
   const isChaoPhraya = provinceId === 'bangkok' || provinceId === 'all' || provinceId === 'nonthaburi' || provinceId === 'samutprakan' || provinceId === 'pathumthani';
 
   // Live Telemetry Integration: Fort Chula Naval Station (ป้อมพระจุลจอมเกล้า)
+  // Reuse shared server cache (`thaiwater_wl`) to avoid duplicate upstream fetches and timeouts
   try {
-    const wlResult = await fetchThaiWaterWaterLevels(4000);
+    const wlResult = await getWithCache('thaiwater_wl', () => fetchThaiWaterWaterLevels(8000), { ttlSeconds: 300 });
     const fortChula = wlResult.data?.find(
       (s) => (s.name_th && s.name_th.includes('ป้อมพระจุล')) || s.station_code === 'BKK013' || s.station_code === 'C.4'
     );
 
     if (fortChula && fortChula.water_level_m_msl !== undefined && fortChula.observed_at) {
+      const tideFreshness = evaluateDataFreshness(fortChula.observed_at, TELEMETRY_STALE_MS);
       const tideData: HighTideAlert = {
         ...(isChaoPhraya ? BANGKOK_HIGH_TIDE : OFFICIAL_HIGH_TIDE),
         station_name: 'สถานีป้อมพระจุลจอมเกล้า กรมอุทกศาสตร์ กองทัพเรือ',
         morning_peak_m_msl: fortChula.water_level_m_msl,
         morning_peak_time: fortChula.observed_at.includes(' ') ? fortChula.observed_at.split(' ')[1] : '12:00',
-        data_status: 'LIVE' as DataStatus,
+        data_status: tideFreshness.status as DataStatus,
       };
 
       return {
         data: tideData,
         source: 'กรมอุทกศาสตร์ กองทัพเรือ • สสน. (โทรมาตรระดับน้ำสด สถานีป้อมพระจุลจอมเกล้า ปากแม่น้ำเจ้าพระยา)',
         sourceAgency: 'Royal Thai Navy',
-        status: 'LIVE',
+        status: tideFreshness.status,
         fetchedAt,
         observedAt: fortChula.observed_at,
       };
     }
-  } catch (err: any) {
+  } catch {
     // If live fetch fails, fall back to verified reference below
   }
 
