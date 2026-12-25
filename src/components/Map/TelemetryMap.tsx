@@ -147,7 +147,6 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
   const [radarRetryKey, setRadarRetryKey] = useState<number>(0);
   const [isLayersOpen, setIsLayersOpen] = useState<boolean>(false);
   const [isLegendOpen, setIsLegendOpen] = useState<boolean>(false);
-  const [currentZoom, setCurrentZoom] = useState<number>(selectedProvince === 'all' ? THAILAND_CENTER.zoom : 11);
   useEffect(() => { if (isBottomSheetExpanded || isFilterPanelOpen) { setIsLayersOpen(false); setIsLegendOpen(false); } }, [isBottomSheetExpanded, isFilterPanelOpen]);
   useEffect(() => {
     if (!isLayersOpen) return;
@@ -281,75 +280,54 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       gistdaLayerRef.current = L.geoJSON().addTo(map);
       labelsLayerRef.current = L.layerGroup().addTo(map);
 
-      // Dedicated pane for dam dots strictly below station clusters (markerPane = 600)
-      const damsPane = map.createPane('damsPane');
-      damsPane.style.zIndex = '550';
-      damsPane.classList.add('leaflet-dams-pane');
-
       if (typeof L.markerClusterGroup === 'function') {
         stationsLayerRef.current = L.markerClusterGroup({
-          maxClusterRadius: 44,
+          maxClusterRadius: 40,
           spiderfyOnMaxZoom: true,
           showCoverageOnHover: false,
           zoomToBoundsOnClick: true,
           iconCreateFunction: (cluster) => {
             const markers = cluster.getAllChildMarkers();
-            const total = markers.length;
-            let criticalCount = 0;
-            let warningCount = 0;
-            let cautionCount = 0;
+            let hasCritical = false;
+            let hasWarning = false;
+            let hasCaution = false;
 
             for (const m of markers) {
               const sev = (m as any).__severity;
-              if (sev === 'red') criticalCount++;
-              else if (sev === 'orange') warningCount++;
-              else if (sev === 'yellow') cautionCount++;
-            }
-
-            const criticalRatio = total > 0 ? criticalCount / total : 0;
-            const highRatio = total > 0 ? (criticalCount + warningCount) / total : 0;
-            const cautionRatio = total > 0 ? cautionCount / total : 0;
-
-            let badgeCls = 'bg-emerald-600 ring-2 ring-emerald-200 text-white';
-            let cornerDot = '';
-
-            if (criticalRatio >= 0.2 || (total <= 5 && criticalCount >= 1)) {
-              badgeCls = 'bg-red-600 ring-2 ring-red-300 text-white';
-            } else if (highRatio >= 0.25 || (total <= 5 && warningCount >= 1)) {
-              badgeCls = 'bg-orange-500 ring-2 ring-orange-200 text-white';
-              if (criticalCount > 0) {
-                cornerDot = `<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-600 border border-white" title="มีจุดวิกฤต ${criticalCount} จุด"></span>`;
+              if (sev === 'red') {
+                hasCritical = true;
+                break;
               }
-            } else if (cautionRatio >= 0.3) {
-              badgeCls = 'bg-amber-500 ring-2 ring-amber-200 text-white';
-              if (criticalCount > 0) {
-                cornerDot = `<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-600 border border-white" title="มีจุดวิกฤต ${criticalCount} จุด"></span>`;
-              }
-            } else {
-              if (criticalCount > 0) {
-                badgeCls = 'bg-emerald-600 ring-2 ring-red-400 text-white';
-                cornerDot = `<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-600 border border-white" title="มีจุดวิกฤต ${criticalCount} จุด จาก ${total} จุด"></span>`;
-              } else if (warningCount > 0) {
-                badgeCls = 'bg-emerald-600 ring-2 ring-orange-300 text-white';
-                cornerDot = `<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-orange-500 border border-white" title="มีจุดเฝ้าระวังสูง ${warningCount} จุด จาก ${total} จุด"></span>`;
+              if (sev === 'orange') {
+                hasWarning = true;
+              } else if (sev === 'yellow') {
+                hasCaution = true;
               }
             }
+
+            const count = cluster.getChildCount();
+            const badgeCls = hasCritical
+              ? 'bg-red-600 ring-2 ring-red-300 text-white'
+              : hasWarning
+              ? 'bg-orange-500 ring-2 ring-orange-200 text-white'
+              : hasCaution
+              ? 'bg-amber-500 ring-2 ring-amber-200 text-white'
+              : 'bg-emerald-600 ring-2 ring-emerald-200 text-white';
 
             const html = `
-              <div class="relative flex items-center justify-center gap-1 min-w-[40px] h-9 px-2 rounded-full shadow-md font-bold text-xs tabular-nums ${badgeCls} transition-transform hover:scale-105" title="วิกฤต ${criticalCount} • น้ำมาก ${warningCount} • น้ำน้อย ${cautionCount} จาก ${total} จุด">
+              <div class="flex items-center justify-center gap-1 w-9 h-9 rounded-full shadow-md font-bold text-xs ${badgeCls} transition-transform hover:scale-105">
                 <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 009 0 4.5 4.5 0 019 0m-18-6a4.5 4.5 0 009 0 4.5 4.5 0 019 0" />
                 </svg>
-                <span>${total}</span>
-                ${cornerDot}
+                <span>${count}</span>
               </div>
             `;
 
             return L.divIcon({
               html,
               className: 'telemetry-station-cluster-icon',
-              iconSize: [total >= 100 ? 48 : 42, 36],
-              iconAnchor: [total >= 100 ? 24 : 21, 18],
+              iconSize: [36, 36],
+              iconAnchor: [18, 18],
             });
           },
         }).addTo(map);
@@ -367,50 +345,40 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
           zoomToBoundsOnClick: true,
           iconCreateFunction: (cluster) => {
             const markers = cluster.getAllChildMarkers();
-            const total = markers.length;
-            let criticalCount = 0;
-            let warningCount = 0;
+            let hasCritical = false;
+            let hasWarning = false;
 
             for (const m of markers) {
               const st = (m as any).__sensorStatus;
               const depth = (m as any).__waterDepth;
-              if (st === 'critical' || depth > 10) criticalCount++;
-              else if (st === 'warning' || depth > 5) warningCount++;
-            }
-
-            const criticalRatio = total > 0 ? criticalCount / total : 0;
-            const highRatio = total > 0 ? (criticalCount + warningCount) / total : 0;
-            let badgeCls = 'bg-blue-600 ring-2 ring-blue-200 text-white';
-            let cornerDot = '';
-
-            if (criticalRatio >= 0.2 || (total <= 5 && criticalCount >= 1)) {
-              badgeCls = 'bg-red-600 ring-2 ring-red-300 text-white';
-            } else if (highRatio >= 0.25 || (total <= 5 && warningCount >= 1)) {
-              badgeCls = 'bg-amber-500 ring-2 ring-amber-200 text-white';
-              if (criticalCount > 0) {
-                cornerDot = `<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-600 border border-white"></span>`;
+              if (st === 'critical' || depth > 10) {
+                hasCritical = true;
+                break;
               }
-            } else if (criticalCount > 0) {
-              badgeCls = 'bg-blue-600 ring-2 ring-red-400 text-white';
-              cornerDot = `<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-600 border border-white"></span>`;
-            } else if (warningCount > 0) {
-              badgeCls = 'bg-blue-600 ring-2 ring-amber-300 text-white';
-              cornerDot = `<span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-500 border border-white"></span>`;
+              if (st === 'warning' || depth > 5) {
+                hasWarning = true;
+              }
             }
+
+            const count = cluster.getChildCount();
+            const badgeCls = hasCritical
+              ? 'bg-red-600 ring-2 ring-red-300 text-white'
+              : hasWarning
+              ? 'bg-amber-500 ring-2 ring-amber-200 text-white'
+              : 'bg-blue-600 ring-2 ring-blue-200 text-white';
 
             const html = `
-              <div class="relative flex items-center justify-center gap-1 min-w-[40px] h-9 px-2 rounded-full shadow-md font-bold text-xs tabular-nums ${badgeCls} transition-transform hover:scale-105" title="เซนเซอร์ถนน กทม. ${total} จุด (วิกฤต ${criticalCount} • เตือนภัย ${warningCount})">
+              <div class="flex items-center justify-center gap-1 w-9 h-9 rounded-full shadow-md font-bold text-xs ${badgeCls} transition-transform hover:scale-105">
                 <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.948c0-.621-.504-1.125-1.125-1.125H4.125C3.504 5.5 3 6.004 3 6.625v8.25"/></svg>
-                <span>${total}</span>
-                ${cornerDot}
+                <span>${count}</span>
               </div>
             `;
 
             return L.divIcon({
               html,
               className: 'bma-road-cluster-icon',
-              iconSize: [total >= 100 ? 48 : 42, 36],
-              iconAnchor: [total >= 100 ? 24 : 21, 18],
+              iconSize: [36, 36],
+              iconAnchor: [18, 18],
             });
           },
         }).addTo(map);
@@ -524,10 +492,6 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       };
 
       map.on('popupopen', handlePopupOpen);
-      map.on('zoomend', () => {
-        setCurrentZoom(map.getZoom());
-      });
-      setCurrentZoom(map.getZoom());
       mapInstanceRef.current = map;
       if (isMounted) {
         setIsMapReady(true);
@@ -741,11 +705,8 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
         ? '<svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.948c0-.621-.504-1.125-1.125-1.125H4.125C3.504 5.5 3 6.004 3 6.625v8.25"/></svg>'
         : '<svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z"/></svg>';
 
-      // Compact dot when zoomed out far (zoom < 10) to avoid overlapping labels; full capsule when zoomed in
-      const isCompact = currentZoom < 10 && !isSelected;
-      const markerHtml = isCompact
-        ? `<div class="w-3.5 h-3.5 rounded-full border-2 border-white shadow-sm cursor-pointer hover:scale-125 transition-transform" style="background-color: ${col.hex};" title="${station.station_code} - ${station.name_th}"></div>`
-        : `
+      // Modern solid capsule matching road cluster aesthetic
+      const markerHtml = `
         <div class="relative flex flex-col items-center cursor-pointer group transition-transform ${isSelected ? 'scale-110' : 'hover:scale-105'}">
           <div class="flex items-center gap-1 px-1.5 py-0.5 rounded-full text-white shadow-xs border border-white/60" style="background-color: ${col.hex};">
             <div class="w-3 h-3 flex items-center justify-center flex-shrink-0">
@@ -762,8 +723,8 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       const customIcon = L.divIcon({
         className: 'telemetry-station-pin',
         html: markerHtml,
-        iconSize: isCompact ? [14, 14] : [68, 28],
-        iconAnchor: isCompact ? [7, 7] : [34, 26],
+        iconSize: [68, 28],
+        iconAnchor: [34, 26],
       });
 
       const marker = L.marker([station.latitude, station.longitude], {
@@ -991,7 +952,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
     } else {
       markers.forEach((m) => stationsLayerRef.current!.addLayer(m));
     }
-  }, [stations, selectedStation, isMapReady, currentZoom]);
+  }, [stations, selectedStation, isMapReady]);
 
   // Highway Flood Alerts Layer (DOH)
   useEffect(() => {
@@ -1325,11 +1286,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       const tint = damStatusTint[dam.severity] || damStatusTint.green;
       const shortName = dam.name_th.includes('นฤบดินทร') ? 'เขื่อนห้วยโสมง' : dam.name_th;
       const markerBorderColor = dam.severity === 'red' ? '#fca5a5' : dam.severity === 'orange' ? '#fdba74' : dam.severity === 'yellow' ? '#fde047' : 'rgba(34, 211, 238, 0.45)';
-      const isCompactDam = currentZoom < 9 && !isSelected;
-      const damDotSize = currentZoom < 8 ? 'w-3 h-3' : 'w-3.5 h-3.5';
-      const markerHtml = isCompactDam
-        ? `<div class="${damDotSize} rounded-full bg-cyan-900 border-2 shadow-sm cursor-pointer hover:scale-125 transition-transform flex items-center justify-center" style="border-color: ${markerBorderColor};" title="${shortName} (${dam.capacity_percentage}%)"><span class="w-1.5 h-1.5 rounded-full" style="background-color: ${tint.dot};"></span></div>`
-        : `
+      const markerHtml = `
         <div class="relative flex flex-col items-center cursor-pointer group transition-transform ${isSelected ? 'scale-115' : 'hover:scale-105'}">
           <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-950/95 text-white shadow-xl backdrop-blur-md border" style="border-color: ${markerBorderColor};">
             <div class="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style="background-color: ${tint.dot};">
@@ -1346,13 +1303,12 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       const customIcon = L.divIcon({
         className: 'dam-pin',
         html: markerHtml,
-        iconSize: isCompactDam ? [14, 14] : [120, 34],
-        iconAnchor: isCompactDam ? [7, 7] : [60, 32],
+        iconSize: [120, 34],
+        iconAnchor: [60, 32],
       });
 
       const marker = L.marker([dam.latitude, dam.longitude], {
         icon: customIcon,
-        pane: isCompactDam ? 'damsPane' : 'markerPane',
       });
 
       const pct = Number.isFinite(dam.capacity_percentage) ? dam.capacity_percentage : 0;
@@ -1448,7 +1404,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
 
       marker.addTo(damsLayerRef.current!);
     });
-  }, [dams, showDams, selectedDam, isMapReady, currentZoom]);
+  }, [dams, showDams, selectedDam, isMapReady]);
 
   // Flash Flood & Mountain Runoff Layer
   useEffect(() => {
