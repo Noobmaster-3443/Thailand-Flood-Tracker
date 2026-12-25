@@ -20,6 +20,7 @@ import { WeatherQuickWidget } from '@/components/Weather/WeatherQuickWidget';
 import { THAILAND_PROVINCES } from '@/data/thailand-provinces';
 import { NationwideCoverageSummary } from '@/lib/providers/types';
 import { ApiStatusMenu } from './ApiStatusMenu';
+import { isTimestampOverAge, TELEMETRY_VERY_STALE_MS } from '@/lib/format/bangkok-time';
 
 interface TelemetryNavbarProps {
   currentView: 'map' | 'overview' | 'list';
@@ -58,6 +59,8 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
   const staticStations = stations.filter((s) => s.data_status === 'STATIC');
   const isAllStatic = stations.length > 0 && staticStations.length === stations.length;
   const hasLive = liveStations.length > 0;
+  const isThaiWaterStale = coverage?.providers?.thaiwater === 'STALE';
+  const isThaiWaterOverDay = isTimestampOverAge(coverage?.providerObservedAt?.thaiwater, TELEMETRY_VERY_STALE_MS);
 
   const criticalCount = liveStations.filter((s) => s.severity === 'red').length;
   const warningCount = liveStations.filter((s) => s.severity === 'orange').length;
@@ -104,9 +107,17 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
                 <span className="font-bold text-[13px] leading-tight tracking-tight text-slate-900 truncate">
                   {mobileShortTitle}
                 </span>
-                <span className="hidden sm:flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded-full font-bold border border-emerald-200 flex-shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  สด
+                <span className={`hidden sm:flex items-center gap-1 text-[10px] px-1.5 py-0.2 rounded-full font-bold border flex-shrink-0 ${
+                  isThaiWaterOverDay
+                    ? 'text-rose-700 bg-rose-50 border-rose-200'
+                    : isThaiWaterStale
+                    ? 'text-amber-700 bg-amber-50 border-amber-200'
+                    : 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${
+                    isThaiWaterOverDay ? 'bg-rose-500' : isThaiWaterStale ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'
+                  }`} />
+                  {isThaiWaterOverDay ? 'ล่าช้า >1 วัน' : isThaiWaterStale ? 'ล่าช้า' : 'สด'}
                 </span>
               </div>
               <span className="hidden sm:block text-[10px] text-slate-500 font-medium leading-tight truncate mt-0.5">
@@ -201,9 +212,17 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
                 <span className="font-bold text-[13px] xl:text-[15px] tracking-tight text-slate-900 leading-tight truncate max-w-[210px] xl:max-w-none">
                   {titleText}
                 </span>
-                <span className="hidden 2xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Open Data สด</span>
+                <span className={`hidden 2xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border flex-shrink-0 ${
+                  isThaiWaterOverDay
+                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    : isThaiWaterStale
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${
+                    isThaiWaterOverDay ? 'bg-rose-500' : isThaiWaterStale ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'
+                  }`} />
+                  <span>{isThaiWaterOverDay ? 'ข้อมูลค้างเกิน 1 วัน' : isThaiWaterStale ? 'ข้อมูลล่าช้า' : 'ข้อมูลเปิดสด'}</span>
                 </span>
               </div>
               
@@ -296,7 +315,7 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
                     ? 'bg-white text-blue-700 shadow-xs border border-slate-200/60'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
-                title="ภาพรวมด่วน (Top 10, 4 เขื่อน, ฝน 3 วัน, PM2.5, พายุ, ภัยแล้ง)"
+                title="ภาพรวมด่วน (10 อันดับสูงสุด, 4 เขื่อน, ฝน 3 วัน, ฝุ่น PM2.5, พายุ, ภัยแล้ง)"
               >
                 <LayoutGrid className="w-3.5 h-3.5 text-indigo-600" />
                 <span>ภาพรวม</span>

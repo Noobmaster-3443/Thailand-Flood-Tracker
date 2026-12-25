@@ -18,12 +18,13 @@ import {
 } from 'lucide-react';
 import { ProvinceStatusReport, NationwideCoverageSummary, DataStatus } from '@/lib/providers/types';
 import { THAILAND_PROVINCES } from '@/data/thailand-provinces';
-import { formatRelativeBangkokTime, formatRainMm } from '@/lib/format/bangkok-time';
+import { formatRelativeBangkokTime, formatRainMm, isTimestampOverAge, TELEMETRY_VERY_STALE_MS } from '@/lib/format/bangkok-time';
 
 interface ProvinceStatusCardProps {
   selectedProvince: string;
   report?: ProvinceStatusReport;
   coverage?: NationwideCoverageSummary;
+  totalStations?: number;
   onSelectProvince?: (provinceId: string) => void;
 }
 
@@ -31,6 +32,7 @@ export const ProvinceStatusCard: React.FC<ProvinceStatusCardProps> = ({
   selectedProvince,
   report,
   coverage,
+  totalStations,
   onSelectProvince,
 }) => {
   const isNationwide = selectedProvince === 'all';
@@ -145,6 +147,8 @@ export const ProvinceStatusCard: React.FC<ProvinceStatusCardProps> = ({
     }
   };
 
+  const isThaiWaterOverDay = isTimestampOverAge(coverage?.providerObservedAt?.thaiwater, TELEMETRY_VERY_STALE_MS);
+
   // NATIONWIDE VIEW
   if (isNationwide) {
     return (
@@ -155,11 +159,21 @@ export const ProvinceStatusCard: React.FC<ProvinceStatusCardProps> = ({
               <Globe2 className="w-4 h-4" />
             </div>
             <div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <h3 className="font-bold text-sm text-slate-900 tracking-tight">
-                  สถานการณ์น้ำ 77 จังหวัดทั่วไทย (Nationwide Overview)
+                  สถานการณ์น้ำ 77 จังหวัดทั่วไทย
                 </h3>
-                {coverage && freshnessBadge(coverage.liveProvinces > 0 ? 'LIVE' : 'STATIC')}
+                {coverage && (
+                  isThaiWaterOverDay ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                      ข้อมูลล่าช้าเกิน 1 วัน
+                    </span>
+                  ) : coverage.providers.thaiwater === 'STALE' ? (
+                    freshnessBadge('STALE')
+                  ) : (
+                    freshnessBadge(coverage.liveProvinces > 0 ? 'LIVE' : 'STATIC')
+                  )
+                )}
               </div>
               <p className="text-[11px] text-slate-500">
                 ประมวลผลจาก ThaiWater (สสน.), กรมชลประทาน, กรมทางหลวง, และ GISTDA
@@ -215,10 +229,12 @@ export const ProvinceStatusCard: React.FC<ProvinceStatusCardProps> = ({
             <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
               <span className="text-slate-600 font-semibold flex items-center gap-1">
                 <Activity className="w-3.5 h-3.5 text-slate-500" />
-                <span>จุดวัดระดับน้ำอัตโนมัติ</span>
+                <span>จุดตรวจวัดทั้งหมด</span>
               </span>
-              <span className="font-bold text-slate-800 text-[11px]">
-                800+ จุดวัด
+              <span className="font-bold text-slate-800 text-[11px] tabular-nums">
+                {typeof totalStations === 'number'
+                  ? `${totalStations.toLocaleString('th-TH')} จุดตรวจ`
+                  : '—'}
               </span>
             </div>
           </div>

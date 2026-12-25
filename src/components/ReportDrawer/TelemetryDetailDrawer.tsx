@@ -355,7 +355,7 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
                 )}
               </span>
               <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white border border-slate-200 text-slate-600">
-                สถานะ: {station.data_status || 'LIVE'}
+                {station.data_status === 'LIVE' ? 'ข้อมูลสด' : station.data_status === 'STALE' ? 'ข้อมูลล่าช้า' : station.data_status === 'STATIC' ? 'ข้อมูลอ้างอิง' : 'ไม่มีข้อมูล'}
               </span>
             </div>
           </div>
@@ -723,35 +723,44 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
           </div>
 
           {/* Official Source & Date */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-cyan-800 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
-                ชล.
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-900 flex items-center gap-1 truncate">
-                  <ShieldCheck className="w-3.5 h-3.5 text-cyan-700 flex-shrink-0" />
-                  <span className="truncate">{dam.agency}</span>
+          {(() => {
+            const agencyText = dam.agency || '';
+            const isEgat = /การไฟฟ้า|กฟผ\.|EGAT/i.test(agencyText);
+            const badgeAbbr = isEgat ? 'กฟผ.' : 'ชล.';
+            const badgeCls = isEgat ? 'bg-amber-500 text-slate-950' : 'bg-cyan-800 text-white';
+            const iconCls = isEgat ? 'text-amber-600' : 'text-cyan-700';
+            return (
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs flex-shrink-0 ${badgeCls}`}>
+                    {badgeAbbr}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 flex items-center gap-1 truncate">
+                      <ShieldCheck className={`w-3.5 h-3.5 flex-shrink-0 ${iconCls}`} />
+                      <span className="truncate">{dam.agency}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1 truncate">
+                      <Clock className="w-3 h-3 flex-shrink-0" />
+                      <span className="truncate">{formattedObservedDate || 'ศูนย์ปฏิบัติการน้ำอัจฉริยะ กรมชลประทาน'}</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1 truncate">
-                  <Clock className="w-3 h-3 flex-shrink-0" />
-                  <span className="truncate">{formattedObservedDate || 'ศูนย์ปฏิบัติการน้ำอัจฉริยะ SWOC'}</span>
-                </div>
+                {dam.source_url && (
+                  <a
+                    href={dam.source_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-cyan-800 hover:text-cyan-950 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-cyan-50 text-[11px] font-semibold flex items-center gap-1 flex-shrink-0 transition-colors"
+                    aria-label="เปิดแหล่งข้อมูลกรมชลประทาน"
+                  >
+                    <span>ต้นทาง</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
+                )}
               </div>
-            </div>
-            {dam.source_url && (
-              <a
-                href={dam.source_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-cyan-800 hover:text-cyan-950 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-cyan-50 text-[11px] font-semibold flex items-center gap-1 flex-shrink-0 transition-colors"
-                aria-label="เปิดแหล่งข้อมูลกรมชลประทาน"
-              >
-                <span>ต้นทาง</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
-            )}
-          </div>
+            );
+          })()}
         </div>
 
         <div className="p-4 border-t border-slate-100 bg-white grid grid-cols-2 gap-2.5">

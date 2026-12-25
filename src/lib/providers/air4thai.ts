@@ -256,7 +256,7 @@ async function fetchWaqiThailand(
 
         const station: AirQualityStation = {
           stationId: pt.id,
-          nameTh: String(d?.city?.name || pt.nameTh),
+          nameTh: pt.nameTh,
           areaTh: `จ.${pt.provinceTh}`,
           provinceTh: pt.provinceTh,
           aqi: finalAqi,

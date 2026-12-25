@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, RefreshCw, Radio, SlidersHorizontal, ChevronDown, Waves, Car, CloudRain, Anchor, MapPin, RotateCcw, Gauge } from 'lucide-react';
-import { formatRainMm, formatRelativeBangkokTime } from '@/lib/format/bangkok-time';
+import { formatRainMm, formatRelativeBangkokTime, isTimestampOverAge, TELEMETRY_VERY_STALE_MS } from '@/lib/format/bangkok-time';
 import { DashboardFilterState, SeverityLevel } from '@/types/telemetry';
 import { DataStatus } from '@/lib/providers/types';
 import { PRACHINBURI_DISTRICTS } from '@/data/prachinburi-locations';
@@ -41,6 +41,7 @@ interface TelemetryFilterBarProps {
   thaiWaterStatus?: DataStatus;
   availableDistricts?: string[];
   variant?: 'floating' | 'docked';
+  onExpandedChange?: (expanded: boolean) => void;
   tideAlert?: {
     morningPeak: number;
     time?: string;
@@ -67,13 +68,44 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
   thaiWaterStatus,
   availableDistricts = [],
   variant = 'floating',
+  onExpandedChange,
   tideAlert,
   flashFloodAlert,
   roadFloodMetric,
   maxRainMetric,
   chaoPhrayaMetric,
 }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpandedState] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const setIsExpanded = (next: boolean) => {
+    setIsExpandedState(next);
+    onExpandedChange?.(next);
+  };
+
+  useEffect(() => {
+    if (!isExpanded) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsExpanded(false);
+      }
+    };
+    const handleMouseDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setIsExpanded(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleMouseDown);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isExpanded]);
+
+  const isThaiWaterOverDay = isTimestampOverAge(lastUpdated, TELEMETRY_VERY_STALE_MS);
+  const isThaiWaterStale = thaiWaterStatus === 'STALE' || isThaiWaterOverDay;
 
   const activeProvince = filter.province || 'all';
   const currentProvinceObj = THAILAND_PROVINCES.find((p) => p.id === activeProvince);
@@ -165,16 +197,16 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
     : 'bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/90 p-1.5 sm:p-2 w-full max-w-[calc(100vw-2rem)] mx-auto transition-all font-sans';
 
   return (
-    <div className={containerClasses}>
+    <div ref={rootRef} className={`${containerClasses} relative`}>
       {/* Sleek Toolbar Row: aligned 2-row grid on mobile/tablet, single row on desktop */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-center lg:flex lg:flex-nowrap lg:justify-between min-w-0">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-1.5 xl:gap-2 items-center lg:flex lg:flex-nowrap lg:justify-between min-w-0">
         {/* 1. Province Selector (Mobile Row 1 Left / Desktop Order 1) */}
         <div className="order-1 lg:order-1 min-w-0 w-full lg:w-auto lg:flex-shrink-0">
           <select
             value={activeProvince}
             onChange={(e) => handleProvinceChange(e.target.value)}
             aria-label="เลือกจังหวัด"
-            className="w-full px-3 py-2 lg:py-1.5 rounded-xl text-xs font-semibold border border-transparent lg:border-slate-200 bg-slate-100/90 lg:bg-slate-50 hover:bg-slate-200/70 lg:hover:bg-slate-100 text-slate-900 outline-none focus:border-blue-500 cursor-pointer transition-colors truncate"
+            className="w-full lg:max-w-[135px] xl:max-w-[155px] 2xl:max-w-none px-2.5 xl:px-3 py-2 lg:py-1.5 rounded-xl text-xs font-semibold border border-transparent lg:border-slate-200 bg-slate-100/90 lg:bg-slate-50 hover:bg-slate-200/70 lg:hover:bg-slate-100 text-slate-900 outline-none focus:border-blue-500 cursor-pointer transition-colors truncate"
           >
               <option value="bangkok" className="bg-white text-slate-900 font-medium">
                 กรุงเทพมหานคร
@@ -233,7 +265,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               <select
                 value={filter.district}
                 onChange={(e) => onFilterChange({ ...filter, district: e.target.value })}
-                className="px-2.5 sm:px-3 py-1.5 bg-white hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700 border border-slate-200 outline-none cursor-pointer transition-colors max-w-[150px] xl:max-w-[180px] truncate"
+                className="px-2.5 py-1.5 bg-white hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700 border border-slate-200 outline-none cursor-pointer transition-colors max-w-[125px] xl:max-w-[140px] 2xl:max-w-[180px] truncate"
               >
                 <option value="all">ทุกภูมิภาค</option>
                 <option value="central">ภาคกลาง</option>
@@ -249,7 +281,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               <select
                 value={filter.district}
                 onChange={(e) => onFilterChange({ ...filter, district: e.target.value })}
-                className="px-2.5 sm:px-3 py-1.5 bg-white hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700 border border-slate-200 outline-none cursor-pointer transition-colors max-w-[150px] xl:max-w-[180px] truncate"
+                className="px-2.5 py-1.5 bg-white hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700 border border-slate-200 outline-none cursor-pointer transition-colors max-w-[125px] xl:max-w-[140px] 2xl:max-w-[180px] truncate"
               >
                 <option value="all">{isBangkok ? 'ทุกเขต' : 'ทุกอำเภอ'} ({currentProvinceObj?.name_th || 'จังหวัดนี้'})</option>
                 {availableDistricts && availableDistricts.length > 0 ? (
@@ -270,7 +302,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
           )}
 
           {/* 3. Search Input (Mobile Row 2 Left / Desktop Order 3) */}
-          <div className="order-3 lg:order-3 relative min-w-0 w-full lg:w-[200px] lg:flex-shrink-0">
+          <div className="order-3 lg:order-3 relative min-w-0 w-full lg:w-[130px] xl:w-[150px] 2xl:w-[195px] lg:flex-shrink-0">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
             <input
               type="text"
@@ -299,7 +331,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
             <select
               value={filter.severity}
               onChange={(e) => onFilterChange({ ...filter, severity: e.target.value as any })}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border outline-none cursor-pointer transition-colors max-w-[125px] xl:max-w-[140px] truncate ${
+              className={`px-2 py-1.5 rounded-xl text-xs font-semibold border outline-none cursor-pointer transition-colors max-w-[105px] xl:max-w-[115px] 2xl:max-w-[140px] truncate ${
                 filter.severity !== 'all'
                   ? 'bg-blue-50 text-blue-900 border-blue-200'
                   : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
@@ -347,7 +379,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
 
         {/* Middle Control Group: Interactive Live Telemetry Metric Badges (Desktop Order 6) */}
         {isDocked && (
-          <div className="hidden lg:flex lg:order-6 items-center gap-1 flex-1 min-w-0 px-1.5 overflow-x-auto no-scrollbar">
+          <div className="hidden lg:flex lg:order-6 items-center gap-1 flex-1 min-w-0 px-1 overflow-visible">
             {/* Subtle separator */}
             <div className="h-4 w-px bg-slate-200/80 mx-0.5 flex-shrink-0" />
 
@@ -356,17 +388,17 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               <button
                 type="button"
                 onClick={roadFloodMetric.onClick}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0 ${
+                className={`inline-flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-xl text-[10.5px] xl:text-[11px] font-semibold border transition-transform cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0 ${
                   roadFloodMetric.floodedCount > 0
                     ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100 animate-pulse'
                     : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100/80'
                 }`}
                 title="จุดตรวจวัดน้ำท่วมขังถนนและอุโมงค์ทางลอด กทม. (คลิกเพื่อดูหมุด)"
               >
-                <Car className="w-3.5 h-3.5" />
+                <Car className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>
-                  ถนนท่วม{' '}
-                  <strong className="font-bold">
+                  <span className="hidden 2xl:inline">ถนนท่วม </span>
+                  <strong className="font-bold tabular-nums">
                     {roadFloodMetric.floodedCount > 0 ? `${roadFloodMetric.floodedCount} จุด` : '0 จุด'}
                   </strong>
                   <span className="hidden 2xl:inline font-normal ml-0.5">{roadFloodMetric.floodedCount === 0 ? '(ปกติ)' : ''}</span>
@@ -379,12 +411,13 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               <button
                 type="button"
                 onClick={maxRainMetric.onClick}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100/80 transition-all cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0"
+                className="inline-flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-xl text-[10.5px] xl:text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100/80 transition-transform cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0"
                 title={`ฝน 24 ชม. สูงสุดที่ ${maxRainMetric.stationName} (${maxRainMetric.district}) คลิกเพื่อดูสถานี`}
               >
-                <CloudRain className="w-3.5 h-3.5 text-sky-600" />
+                <CloudRain className="w-3.5 h-3.5 text-sky-600 flex-shrink-0" />
                 <span>
-                  ฝนสูงสุด <strong className="font-bold text-sky-900">{formatRainMm(maxRainMetric.amountMm)} มม.</strong>
+                  <span className="hidden 2xl:inline">ฝนสูงสุด </span>
+                  <strong className="font-bold text-sky-900 tabular-nums">{formatRainMm(maxRainMetric.amountMm)} มม.</strong>
                   <span className="text-[10px] text-sky-600 font-normal ml-0.5 hidden 2xl:inline">({maxRainMetric.district})</span>
                 </span>
               </button>
@@ -395,7 +428,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               <button
                 type="button"
                 onClick={chaoPhrayaMetric.onClick}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0 ${
+                className={`inline-flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-xl text-[10.5px] xl:text-[11px] font-semibold border transition-transform cursor-pointer whitespace-nowrap active:scale-95 flex-shrink-0 ${
                   chaoPhrayaMetric.severity === 'red'
                     ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100 animate-pulse'
                     : chaoPhrayaMetric.severity === 'orange'
@@ -406,10 +439,10 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                 }`}
                 title={`ระดับน้ำแม่น้ำเจ้าพระยา ${chaoPhrayaMetric.stationName} (คลิกเพื่อดูสถานี)`}
               >
-                <Waves className="w-3.5 h-3.5" />
+                <Waves className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>
                   เจ้าพระยา{' '}
-                  <strong className="font-bold">
+                  <strong className="font-bold tabular-nums">
                     {chaoPhrayaMetric.waterLevelMsl !== undefined
                       ? `${chaoPhrayaMetric.waterLevelMsl > 0 ? '+' : ''}${chaoPhrayaMetric.waterLevelMsl} ม.`
                       : chaoPhrayaMetric.severity === 'red'
@@ -461,9 +494,9 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
         {/* Right Control Group: Total Counter & Live Auto-Refresh (Mobile Row 1 Right / Desktop Order 7) */}
         <div className="order-2 lg:order-7 justify-self-end flex items-center gap-2 flex-shrink-0">
           {/* Total Stations Counter */}
-          <div className="hidden xl:flex items-center gap-1 text-[11px] text-slate-500 font-medium whitespace-nowrap">
+          <div className="hidden 2xl:flex items-center gap-1 text-[11px] text-slate-500 font-medium whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-            <span><strong className="font-bold text-slate-800">{totalStations}</strong> จุดตรวจ</span>
+            <span><strong className="font-bold text-slate-800">{totalStations.toLocaleString('th-TH')}</strong> จุดตรวจ</span>
           </div>
 
           {/* Unified Live Sync & Refresh Pill */}
@@ -471,16 +504,34 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
             <button
               type="button"
               onClick={onToggleAutoRefresh}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                isAutoRefresh
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white'
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-transform cursor-pointer ${
+                !isAutoRefresh
+                  ? 'text-slate-600 hover:text-slate-900 hover:bg-white'
+                  : isThaiWaterOverDay
+                  ? 'bg-rose-600 text-white'
+                  : isThaiWaterStale
+                  ? 'bg-amber-500 text-white'
+                  : 'bg-emerald-600 text-white'
               }`}
-              title={isAutoRefresh ? 'อัปเดตอัตโนมัติทุก 60 วินาที (คลิกเพื่อปิด)' : 'ปิดอัปเดตอัตโนมัติ (คลิกเพื่อเปิด)'}
+              title={
+                !isAutoRefresh
+                  ? 'ปิดอัปเดตอัตโนมัติ (คลิกเพื่อเปิด)'
+                  : isThaiWaterOverDay
+                  ? 'เปิดรีเฟรชอัตโนมัติอยู่ แต่ข้อมูลต้นทางค้างเกิน 24 ชม.'
+                  : isThaiWaterStale
+                  ? 'เปิดรีเฟรชอัตโนมัติอยู่ แต่ข้อมูลต้นทางล่าช้า 6–24 ชม.'
+                  : 'อัปเดตอัตโนมัติทุก 60 วินาที (คลิกเพื่อปิด)'
+              }
             >
               <Radio className={`w-3.5 h-3.5 ${isAutoRefresh ? 'text-white' : 'text-slate-400'}`} />
               <span className="text-[11px] leading-none whitespace-nowrap">
-                {isAutoRefresh ? 'อัปเดตสด' : 'หยุดอัปเดต'}
+                {!isAutoRefresh
+                  ? 'หยุดอัปเดต'
+                  : isThaiWaterOverDay
+                  ? 'ค้าง >1 วัน'
+                  : isThaiWaterStale
+                  ? 'ข้อมูลล่าช้า'
+                  : 'อัปเดตสด'}
               </span>
             </button>
 
@@ -497,9 +548,19 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
         </div>
       </div>
 
-      {/* Redesigned Collapsible Filter Panel */}
+      {/* Redesigned Collapsible Filter Panel — Floating Popover on Desktop with Click-Outside */}
       {isExpanded && (
-        <div className="mt-2.5 rounded-2xl bg-white border border-slate-200/90 shadow-sm overflow-hidden animate-in fade-in slide-in-from-top-1 duration-200 max-h-[65vh] sm:max-h-[75vh] overflow-y-auto">
+        <>
+          <div
+            className="hidden lg:block fixed inset-0 z-[940] bg-slate-900/15 backdrop-blur-[1px]"
+            onClick={() => setIsExpanded(false)}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-label="ตัวกรองละเอียด & ทางลัด"
+            className="relative z-[960] mt-2.5 lg:absolute lg:top-full lg:left-[180px] xl:left-[240px] lg:right-auto lg:w-[680px] xl:w-[740px] lg:max-w-[calc(100vw-280px)] lg:mt-2 rounded-2xl bg-white border border-slate-200/90 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-200 max-h-[65vh] sm:max-h-[75vh] overflow-y-auto"
+          >
           {/* Panel Header */}
           <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-100">
             <div className="flex items-center gap-2 min-w-0">
@@ -608,7 +669,7 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
                         key={prov.id}
                         type="button"
                         onClick={() => handleProvinceChange(prov.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer active:scale-95 ${
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-transform cursor-pointer active:scale-95 ${
                           isActive
                             ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                             : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200/90'
@@ -658,15 +719,19 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
             <div className="inline-flex items-center gap-1.5 font-medium">
               <span
                 className={`w-2 h-2 rounded-full ${
-                  thaiWaterStatus === 'LIVE'
+                  isThaiWaterOverDay
+                    ? 'bg-rose-500'
+                    : thaiWaterStatus === 'LIVE'
                     ? 'bg-emerald-500'
                     : thaiWaterStatus === 'STALE'
                     ? 'bg-amber-500'
                     : 'bg-slate-400'
                 }`}
               />
-              <span>
-                {thaiWaterStatus === 'LIVE'
+              <span className={isThaiWaterOverDay ? 'text-rose-700 font-semibold' : ''}>
+                {isThaiWaterOverDay
+                  ? 'คำเตือน: ข้อมูล สสน. ล่าช้าเกิน 1 วัน'
+                  : thaiWaterStatus === 'LIVE'
                   ? 'ข้อมูลสด สสน.'
                   : thaiWaterStatus === 'STALE'
                   ? 'ข้อมูลล่าช้า สสน. (แสดงค่าล่าสุด)'
@@ -676,10 +741,11 @@ export const TelemetryFilterBar: React.FC<TelemetryFilterBarProps> = ({
               <span>{lastUpdated ? formatRelativeBangkokTime(lastUpdated) || 'ไม่พบเวลาตรวจวัด' : 'ไม่พบเวลาตรวจวัด'}</span>
             </div>
             <div className="font-semibold text-slate-700">
-              แสดงผล <span className="text-blue-700">{totalStations}</span> จุดตรวจ
+              แสดงผล <span className="text-blue-700">{totalStations.toLocaleString('th-TH')}</span> จุดตรวจ
             </div>
           </div>
         </div>
+        </>
       )}
     </div>
   );

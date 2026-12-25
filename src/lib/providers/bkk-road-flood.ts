@@ -5,7 +5,7 @@ import { getWithCache } from '@/lib/cache/server-cache';
 const POP_ROADS_URL = 'https://flood.pop.in.th/api_roads.php';
 const BMA_RECORD_URL = 'https://floodbangkok.bangkok.go.th/api/flood/dashboard/last-record?limit=350';
 
-const MAX_STALENESS_MS = 3 * 60 * 60 * 1000; // 3 hours staleness threshold
+const MAX_STALENESS_MS = 6 * 60 * 60 * 1000; // 6 hours staleness threshold
 const MAX_FUTURE_TOLERANCE_MS = 15 * 60 * 1000; // 15 minutes future clock tolerance
 
 /**

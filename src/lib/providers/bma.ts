@@ -6,7 +6,7 @@
 
 import { TelemetryStation, SeverityLevel } from '@/types/telemetry';
 import { DataResult, DataStatus } from './types';
-import { formatBangkokTime, formatBangkokDateTime } from '../format/bangkok-time';
+import { formatBangkokTime, formatBangkokDateTime, evaluateDataFreshness, TELEMETRY_STALE_MS } from '../format/bangkok-time';
 import bmaProfilesDataset from '@/data/bma-sensor-profiles.json';
 
 const BMA_PROFILE_URL = 'https://floodbangkok.bangkok.go.th/bkk/dds/services/api/floods/v1/items/sensor_profile?limit=350';
@@ -582,7 +582,9 @@ export async function fetchBmaRoadFloods(timeoutMs: number = 8000): Promise<Data
       return getStaticFallbackResult(fetchedAt, 'Empty sensor profile array from BMA DDS and fallback');
     }
 
-    const overallStatus: DataStatus = hasLiveRecords ? 'LIVE' : 'STATIC';
+    const overallStatus: DataStatus = hasLiveRecords
+      ? evaluateDataFreshness(latestObservedAt, TELEMETRY_STALE_MS).status
+      : 'STATIC';
 
     // Construct specific, safe failure summary if upstream measurements failed
     let failureReason: string | undefined;
