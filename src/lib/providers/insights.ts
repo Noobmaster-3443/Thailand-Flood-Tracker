@@ -15,6 +15,10 @@ import {
   StormItem,
   StormSummary,
 } from '@/types/insights';
+import { getWithCache } from '@/lib/cache/server-cache';
+import { fetchRidDams } from '@/lib/providers/rid';
+import { THAILAND_PROVINCES } from '@/data/thailand-provinces';
+import { evaluateDataFreshness, DAM_DAILY_STALE_MS } from '@/lib/format/bangkok-time';
 
 const THAIWATER_STORM_URL = 'https://api-v3.thaiwater.net/api/v1/thaiwater30/public/storm_data';
 const THAIWATER_MAIN_DAM_URL = 'https://api-v3.thaiwater.net/api/v1/thaiwater30/public/thailand_main_dam';
@@ -93,6 +97,125 @@ export async function fetchMainDamsAndDrought(timeoutMs: number = 8000): Promise
   chaoPhrayaDams: ChaoPhrayaDamsSummary;
   droughtWatch: DroughtWatchSummary;
 }> {
+  // 1. Primary source: Shared server cache (`rid_dams`) used by the Map view — Single Source of Truth
+  try {
+    const ridResult = await getWithCache('rid_dams', () => fetchRidDams(timeoutMs), { ttlSeconds: 3600 });
+    const ridDams = ridResult?.data;
+    if (Array.isArray(ridDams) && ridDams.length > 0) {
+      const latestDate = ridResult.observedAt || ridDams[0]?.observed_at || null;
+      const freshness = evaluateDataFreshness(latestDate, DAM_DAILY_STALE_MS, DAM_DAILY_STALE_MS);
+      const fourDams: ChaoPhrayaDamItem[] = [];
+      const lowDams: LowWaterDamItem[] = [];
+      let criticalLowCount = 0;
+      let watchLowCount = 0;
+
+      for (const dam of ridDams) {
+        const nameTh = dam.name_th.trim();
+        const provObj = THAILAND_PROVINCES.find((p) => p.id === dam.province);
+        const provinceTh = provObj?.name_th || dam.province || '';
+        const storagePercent = dam.capacity_percentage;
+
+        if (storagePercent <= 30) {
+          criticalLowCount++;
+          lowDams.push({
+            id: dam.id,
+            nameTh,
+            provinceTh,
+            storagePercent,
+            usableWaterMcm: null,
+            status: 'critical_low',
+          });
+        } else if (storagePercent <= 50) {
+          watchLowCount++;
+          lowDams.push({
+            id: dam.id,
+            nameTh,
+            provinceTh,
+            storagePercent,
+            usableWaterMcm: null,
+            status: 'watch_low',
+          });
+        }
+
+        if (FOUR_CHAO_PHRAYA_NAMES.some((n) => nameTh.includes(n))) {
+          let severity: ChaoPhrayaDamItem['severity'] = 'normal';
+          let statusLabel = 'ปกติ';
+          if (storagePercent >= 90) {
+            severity = 'high';
+            statusLabel = 'น้ำมาก';
+          } else if (storagePercent >= 80) {
+            severity = 'watch';
+            statusLabel = 'เฝ้าระวังน้ำมาก';
+          } else if (storagePercent <= 30) {
+            severity = 'low';
+            statusLabel = 'น้ำน้อยวิกฤติ';
+          } else if (storagePercent <= 50) {
+            severity = 'watch';
+            statusLabel = 'น้ำน้อย';
+          }
+
+          fourDams.push({
+            id: dam.id,
+            nameTh,
+            provinceTh,
+            storageMcm: Math.round(dam.current_storage_mcm * 10) / 10,
+            normalStorageMcm: Math.round(dam.capacity_storage_mcm * 10) / 10,
+            storagePercent,
+            usableWaterMcm: null,
+            usablePercent: null,
+            inflowMcmDay: Math.round(dam.inflow_mcm_day * 100) / 100,
+            releasedMcmDay: Math.round(dam.outflow_mcm_day * 100) / 100,
+            observedAt: dam.observed_at,
+            statusLabel,
+            severity,
+          });
+        }
+      }
+
+      if (fourDams.length > 0) {
+        fourDams.sort((a, b) => {
+          const ia = FOUR_CHAO_PHRAYA_NAMES.findIndex((n) => a.nameTh.includes(n));
+          const ib = FOUR_CHAO_PHRAYA_NAMES.findIndex((n) => b.nameTh.includes(n));
+          return ia - ib;
+        });
+        lowDams.sort((a, b) => a.storagePercent - b.storagePercent);
+
+        const totalStorageMcm = fourDams.reduce((s, d) => s + d.storageMcm, 0);
+        const totalNormalStorageMcm = fourDams.reduce((s, d) => s + d.normalStorageMcm, 0);
+
+        return {
+          chaoPhrayaDams: {
+            status: freshness.status,
+            source: 'กรมชลประทาน (ข้อมูลชุดเดียวกับแผนที่)',
+            observedAt: latestDate,
+            dams: fourDams,
+            totalStorageMcm: Math.round(totalStorageMcm * 10) / 10,
+            totalNormalStorageMcm: Math.round(totalNormalStorageMcm * 10) / 10,
+            totalStoragePercent:
+              totalNormalStorageMcm > 0
+                ? Math.round((totalStorageMcm / totalNormalStorageMcm) * 1000) / 10
+                : 0,
+            totalUsableWaterMcm: null,
+            totalInflowMcmDay: Math.round(fourDams.reduce((s, d) => s + d.inflowMcmDay, 0) * 100) / 100,
+            totalReleasedMcmDay: Math.round(fourDams.reduce((s, d) => s + d.releasedMcmDay, 0) * 100) / 100,
+          },
+          droughtWatch: {
+            status: freshness.status,
+            source: 'กรมชลประทาน (35 เขื่อนหลัก)',
+            observedAt: latestDate,
+            totalDamsChecked: ridDams.length,
+            criticalLowDamsCount: criticalLowCount,
+            watchLowDamsCount: watchLowCount,
+            lowDams: lowDams.slice(0, 6),
+          },
+        };
+      }
+    }
+  } catch {
+    // Fall through to ThaiWater fallback below
+  }
+
+  // 2. Fallback source: ThaiWater main dams if RID API is unavailable
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -218,10 +341,12 @@ export async function fetchMainDamsAndDrought(timeoutMs: number = 8000): Promise
       ? Math.round(fourDams.reduce((s, d) => s + (d.usableWaterMcm || 0), 0) * 10) / 10
       : null;
 
+    const damFreshness = evaluateDataFreshness(latestDate, DAM_DAILY_STALE_MS, DAM_DAILY_STALE_MS);
+
     return {
       chaoPhrayaDams: {
-        status: fourDams.length > 0 ? 'LIVE' : 'UNAVAILABLE',
-        source: 'สสน. (ThaiWater) / กรมชลประทาน',
+        status: fourDams.length > 0 ? damFreshness.status : 'UNAVAILABLE',
+        source: 'สสน. (ThaiWater) / ข้อมูลสำรอง',
         observedAt: latestDate,
         dams: fourDams,
         totalStorageMcm: Math.round(totalStorageMcm * 10) / 10,
@@ -235,8 +360,8 @@ export async function fetchMainDamsAndDrought(timeoutMs: number = 8000): Promise
         totalReleasedMcmDay: Math.round(fourDams.reduce((s, d) => s + d.releasedMcmDay, 0) * 100) / 100,
       },
       droughtWatch: {
-        status: 'LIVE',
-        source: 'สสน. (ThaiWater 35 เขื่อนหลัก)',
+        status: damFreshness.status,
+        source: 'สสน. (ThaiWater 35 เขื่อนหลัก / ข้อมูลสำรอง)',
         observedAt: latestDate,
         totalDamsChecked: raw.length,
         criticalLowDamsCount: criticalLowCount,

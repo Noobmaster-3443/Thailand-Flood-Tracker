@@ -18,6 +18,7 @@ import {
   CloudRain
 } from 'lucide-react';
 import { NationwideCoverageSummary, DataStatus } from '@/lib/providers/types';
+import { formatRelativeBangkokTime, isTimestampOverAge, TELEMETRY_VERY_STALE_MS, DAM_DAILY_STALE_MS } from '@/lib/format/bangkok-time';
 
 interface ApiStatusMenuProps {
   coverage?: NationwideCoverageSummary | null;
@@ -33,6 +34,8 @@ interface ServiceStatusItem {
   agency: string;
   scope: string;
   status: DataStatus;
+  observedAt?: string | null;
+  isOverThreshold?: boolean;
   url: string;
   icon: React.ComponentType<{ className?: string }>;
 }
@@ -77,6 +80,7 @@ export const ApiStatusMenu: React.FC<ApiStatusMenuProps> = ({
   }, [isOpen]);
 
   const providers = coverage?.providers;
+  const observedMap = coverage?.providerObservedAt;
 
   // 6 Essential Government Open Data APIs
   const services: ServiceStatusItem[] = [
@@ -85,7 +89,9 @@ export const ApiStatusMenu: React.FC<ApiStatusMenuProps> = ({
       name: 'คลังข้อมูลน้ำแห่งชาติ',
       agency: 'สถาบันสารสนเทศทรัพยากรน้ำ (สสน.)',
       scope: 'โทรมาตรระดับน้ำ & ฝนสะสม 77 จังหวัด',
-      status: providers?.thaiwater ?? 'LIVE',
+      status: providers?.thaiwater ?? 'UNAVAILABLE',
+      observedAt: observedMap?.thaiwater,
+      isOverThreshold: isTimestampOverAge(observedMap?.thaiwater, TELEMETRY_VERY_STALE_MS),
       url: 'https://www.thaiwater.net',
       icon: Waves,
     },
@@ -94,7 +100,9 @@ export const ApiStatusMenu: React.FC<ApiStatusMenuProps> = ({
       name: 'สำนักการระบายน้ำ กทม.',
       agency: 'กรุงเทพมหานคร (DDS)',
       scope: 'เซนเซอร์น้ำท่วมขังถนน & อุโมงค์ 248 จุด',
-      status: providers?.bma ?? 'LIVE',
+      status: providers?.bma ?? 'UNAVAILABLE',
+      observedAt: observedMap?.bma,
+      isOverThreshold: isTimestampOverAge(observedMap?.bma, TELEMETRY_VERY_STALE_MS),
       url: 'https://dds.bangkok.go.th',
       icon: Car,
     },
@@ -103,16 +111,19 @@ export const ApiStatusMenu: React.FC<ApiStatusMenuProps> = ({
       name: 'กรมชลประทาน (RID)',
       agency: 'กระทรวงเกษตรและสหกรณ์',
       scope: 'ปริมาตรน้ำอ่างเก็บน้ำและเขื่อนหลัก 35 แห่ง',
-      status: providers?.rid ?? 'LIVE',
+      status: providers?.rid ?? 'UNAVAILABLE',
+      observedAt: observedMap?.rid,
+      isOverThreshold: isTimestampOverAge(observedMap?.rid, DAM_DAILY_STALE_MS),
       url: 'https://water.rid.go.th',
       icon: Droplets,
     },
     {
       id: 'doh',
-      name: 'กรมทางหลวง (DOH)',
+      name: 'กรมทางหลวง',
       agency: 'กระทรวงคมนาคม',
       scope: 'จุดเตือนภัยน้ำท่วมทางหลวงและเส้นทางสัญจร',
-      status: providers?.doh ?? 'LIVE',
+      status: providers?.doh ?? 'UNAVAILABLE',
+      observedAt: observedMap?.doh,
       url: 'https://www.doh.go.th',
       icon: Navigation,
     },
@@ -121,7 +132,8 @@ export const ApiStatusMenu: React.FC<ApiStatusMenuProps> = ({
       name: 'กรมอุทกศาสตร์ กองทัพเรือ',
       agency: 'กองทัพเรือ',
       scope: 'ระดับน้ำทะเลหนุนสูง ป้อมพระจุลจอมเกล้า',
-      status: providers?.navyTide ?? 'LIVE',
+      status: providers?.navyTide ?? 'UNAVAILABLE',
+      observedAt: observedMap?.navyTide,
       url: 'https://www.hydro.navy.mi.th',
       icon: Anchor,
     },
@@ -130,7 +142,8 @@ export const ApiStatusMenu: React.FC<ApiStatusMenuProps> = ({
       name: 'กรมอุตุนิยมวิทยา (TMD)',
       agency: 'กระทรวงดิจิทัลเพื่อเศรษฐกิจและสังคม',
       scope: 'การแจ้งเตือนภัยสภาพอากาศ & ฝนตกหนัก',
-      status: providers?.tmd ?? 'LIVE',
+      status: providers?.tmd ?? 'UNAVAILABLE',
+      observedAt: observedMap?.tmd,
       url: 'https://www.tmd.go.th',
       icon: CloudRain,
     },
@@ -161,7 +174,15 @@ export const ApiStatusMenu: React.FC<ApiStatusMenuProps> = ({
     dotClass = 'bg-amber-500';
   }
 
-  const getStatusBadge = (status: DataStatus) => {
+  const getStatusBadge = (status: DataStatus, isOverThreshold?: boolean) => {
+    if (isOverThreshold && status !== 'UNAVAILABLE' && status !== 'STATIC') {
+      return (
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+          <span>ล่าช้าเกิน 1 วัน</span>
+        </span>
+      );
+    }
     switch (status) {
       case 'LIVE':
         return (
@@ -293,11 +314,16 @@ export const ApiStatusMenu: React.FC<ApiStatusMenuProps> = ({
                   <p className="text-[9px] text-slate-400 truncate">
                     {service.agency}
                   </p>
+                  {service.observedAt && (
+                    <p className={`text-[9.5px] mt-0.5 tabular-nums ${service.isOverThreshold ? 'text-rose-600 font-semibold' : 'text-slate-500'}`}>
+                      อัปเดตข้อมูล: {formatRelativeBangkokTime(service.observedAt) || service.observedAt}
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div className="flex-shrink-0 mt-0.5">
-                {getStatusBadge(service.status)}
+                {getStatusBadge(service.status, service.isOverThreshold)}
               </div>
             </div>
           );

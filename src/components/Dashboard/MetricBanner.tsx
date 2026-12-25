@@ -181,7 +181,7 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
               : 'ปกติ',
             value: String(impassableRoads.length),
             unit: 'จุดทางขาด',
-            badge: 'DOH',
+            badge: 'กรมทางหลวง',
             tone: impassableRoads.length > 0 ? 'warning' : 'normal',
             Icon: Car,
             onClick: () => onFilterRoad && onFilterRoad(),
@@ -380,7 +380,7 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
               <span className="truncate">ทางหลวงน้ำท่วม</span>
             </span>
             <span className="text-[9px] font-semibold text-slate-500 bg-white border border-slate-200 px-1 py-0.5 rounded flex-shrink-0 leading-none">
-              DOH
+              กรมทางหลวง
             </span>
           </div>
           <div className="mt-1.5 space-y-0.5">

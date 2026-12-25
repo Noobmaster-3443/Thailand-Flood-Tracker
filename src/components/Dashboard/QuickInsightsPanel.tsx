@@ -358,10 +358,12 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
               className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${
                 dams4?.status === 'LIVE'
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : dams4?.status === 'STALE'
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
                   : 'bg-slate-100 text-slate-500 border-slate-200'
               }`}
             >
-              {dams4?.status === 'LIVE' ? 'LIVE' : '—'}
+              {dams4?.status === 'LIVE' ? 'ข้อมูลสด' : dams4?.status === 'STALE' ? 'ข้อมูลล่าช้า' : '—'}
             </span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-1">
@@ -372,7 +374,12 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
                 <span className="text-lg font-bold text-blue-700">
                   {dams4.totalStoragePercent}%
                 </span>
-                <span className="text-[11px] text-slate-500 font-medium">รนก.</span>
+                <span
+                  className="text-[11px] text-slate-500 font-medium cursor-help"
+                  title="เทียบความจุเก็บกักปกติ (รนก.)"
+                >
+                  ความจุปกติ
+                </span>
               </>
             ) : (
               <span className="text-sm font-semibold text-slate-500">ไม่มีข้อมูลสด</span>
@@ -394,7 +401,7 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
             <div>
               <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                 <TrendingUp className="w-4 h-4 text-blue-600" />
-                Top 10 ระดับประเทศ
+                10 อันดับสูงสุดระดับประเทศ
               </h2>
               <p className="text-[11px] text-slate-500">คลิกแต่ละแถวเพื่อดูรายละเอียดสถานี</p>
             </div>
@@ -573,7 +580,9 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
                     </div>
                     <div className="flex items-center justify-between text-[10px] text-slate-500">
                       <span>
-                        ใช้การได้ {formatMcm(dam.usableWaterMcm)} ล้าน ลบ.ม.
+                        {dam.usableWaterMcm !== null
+                          ? `ใช้การได้ ${formatMcm(dam.usableWaterMcm)} ล้าน ลบ.ม.`
+                          : `กักเก็บ ${formatMcm(dam.storageMcm)} / ${formatMcm(dam.normalStorageMcm)} ล้าน ลบ.ม.`}
                       </span>
                       <span>
                         เข้า {dam.inflowMcmDay.toFixed(2)} • ระบาย {dam.releasedMcmDay.toFixed(2)} ล้าน ลบ.ม./วัน
@@ -734,7 +743,7 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
                           {st.dominantLabelTh}
                         </span>
                       </div>
-                      <div className="text-[10px] text-slate-500 truncate">
+                      <div className="text-[10px] text-slate-500 leading-snug break-words" title={st.nameTh}>
                         {st.nameTh}
                         {st.dominantValue !== null ? ` • ${st.dominantValue} ${st.dominantUnit}` : ''}
                       </div>
@@ -880,7 +889,7 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
                       : 'bg-white text-slate-500 border-slate-200'
                   }`}
                 >
-                  {hasLiveTide ? 'LIVE' : highTide ? 'STATIC' : '—'}
+                  {hasLiveTide ? 'ข้อมูลสด' : highTide ? 'ข้อมูลอ้างอิง' : '—'}
                 </span>
               </div>
               {highTide ? (

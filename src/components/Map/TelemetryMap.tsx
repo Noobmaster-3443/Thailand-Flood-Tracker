@@ -86,6 +86,8 @@ interface TelemetryMapProps {
   onSelectShelter?: (shelter: EvacuationShelter | null) => void;
   selectedDistrict: string;
   selectedProvince?: string;
+  searchQuery?: string;
+  isFilterPanelOpen?: boolean;
   onOpenWeatherModal?: () => void;
   onOpenToxinMode?: () => void;
   isBottomSheetExpanded?: boolean;
@@ -118,6 +120,8 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
   onSelectShelter,
   selectedDistrict,
   selectedProvince = 'all',
+  searchQuery = '',
+  isFilterPanelOpen = false,
   onOpenWeatherModal,
   onOpenToxinMode,
   isBottomSheetExpanded = false,
@@ -143,7 +147,8 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
   const [radarRetryKey, setRadarRetryKey] = useState<number>(0);
   const [isLayersOpen, setIsLayersOpen] = useState<boolean>(false);
   const [isLegendOpen, setIsLegendOpen] = useState<boolean>(false);
-  useEffect(() => { if (isBottomSheetExpanded) { setIsLayersOpen(false); setIsLegendOpen(false); } }, [isBottomSheetExpanded]);
+  const [currentZoom, setCurrentZoom] = useState<number>(selectedProvince === 'all' ? THAILAND_CENTER.zoom : 11);
+  useEffect(() => { if (isBottomSheetExpanded || isFilterPanelOpen) { setIsLayersOpen(false); setIsLegendOpen(false); } }, [isBottomSheetExpanded, isFilterPanelOpen]);
   useEffect(() => {
     if (!isLayersOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -265,6 +270,9 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
             '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> | HII ThaiWater & GISTDA',
           subdomains: ['a', 'b', 'c'],
           maxZoom: 19,
+          keepBuffer: 4,
+          updateWhenZooming: false,
+          updateWhenIdle: true,
         }
       ).addTo(map);
 
@@ -485,6 +493,10 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       };
 
       map.on('popupopen', handlePopupOpen);
+      map.on('zoomend', () => {
+        setCurrentZoom(map.getZoom());
+      });
+      setCurrentZoom(map.getZoom());
       mapInstanceRef.current = map;
       if (isMounted) {
         setIsMapReady(true);
@@ -520,6 +532,9 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
           attribution:
             '&copy; <a href="https://www.esri.com" target="_blank">Esri</a>, Maxar, Earthstar Geographics',
           maxZoom: 19,
+          keepBuffer: 4,
+          updateWhenZooming: false,
+          updateWhenIdle: true,
         }
       ).addTo(map);
     } else {
@@ -530,6 +545,9 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
             '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
           subdomains: ['a', 'b', 'c'],
           maxZoom: 19,
+          keepBuffer: 4,
+          updateWhenZooming: false,
+          updateWhenIdle: true,
         }
       ).addTo(map);
     }
@@ -692,9 +710,12 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
         ? '<svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.948c0-.621-.504-1.125-1.125-1.125H4.125C3.504 5.5 3 6.004 3 6.625v8.25"/></svg>'
         : '<svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z"/></svg>';
 
-      // Modern solid capsule matching road cluster aesthetic
-      const markerHtml = `
-        <div class="relative flex flex-col items-center cursor-pointer group transition-transform ${isSelected ? 'scale-110 z-50' : 'hover:scale-105'}">
+      // Compact dot when zoomed out far (zoom < 10) to avoid overlapping labels; full capsule when zoomed in
+      const isCompact = currentZoom < 10 && !isSelected;
+      const markerHtml = isCompact
+        ? `<div class="w-3.5 h-3.5 rounded-full border-2 border-white shadow-sm cursor-pointer hover:scale-125 transition-transform" style="background-color: ${col.hex};" title="${station.station_code} - ${station.name_th}"></div>`
+        : `
+        <div class="relative flex flex-col items-center cursor-pointer group transition-transform ${isSelected ? 'scale-110' : 'hover:scale-105'}">
           <div class="flex items-center gap-1 px-1.5 py-0.5 rounded-full text-white shadow-xs border border-white/60" style="background-color: ${col.hex};">
             <div class="w-3 h-3 flex items-center justify-center flex-shrink-0">
               ${iconSvg}
@@ -710,8 +731,8 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       const customIcon = L.divIcon({
         className: 'telemetry-station-pin',
         html: markerHtml,
-        iconSize: [68, 28],
-        iconAnchor: [34, 26],
+        iconSize: isCompact ? [14, 14] : [68, 28],
+        iconAnchor: isCompact ? [7, 7] : [34, 26],
       });
 
       const marker = L.marker([station.latitude, station.longitude], {
@@ -939,7 +960,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
     } else {
       markers.forEach((m) => stationsLayerRef.current!.addLayer(m));
     }
-  }, [stations, selectedStation, isMapReady]);
+  }, [stations, selectedStation, isMapReady, currentZoom]);
 
   // Highway Flood Alerts Layer (DOH)
   useEffect(() => {
@@ -1273,8 +1294,11 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       const tint = damStatusTint[dam.severity] || damStatusTint.green;
       const shortName = dam.name_th.includes('นฤบดินทร') ? 'เขื่อนห้วยโสมง' : dam.name_th;
       const markerBorderColor = dam.severity === 'red' ? '#fca5a5' : dam.severity === 'orange' ? '#fdba74' : dam.severity === 'yellow' ? '#fde047' : 'rgba(34, 211, 238, 0.45)';
-      const markerHtml = `
-        <div class="relative flex flex-col items-center cursor-pointer group transition-transform ${isSelected ? 'scale-115 z-50' : 'hover:scale-105'}">
+      const isCompactDam = currentZoom < 9 && !isSelected;
+      const markerHtml = isCompactDam
+        ? `<div class="w-4 h-4 rounded-full bg-cyan-900 border-2 shadow-md cursor-pointer hover:scale-125 transition-transform flex items-center justify-center" style="border-color: ${markerBorderColor};" title="${shortName} (${dam.capacity_percentage}%)"><span class="w-2 h-2 rounded-full" style="background-color: ${tint.dot};"></span></div>`
+        : `
+        <div class="relative flex flex-col items-center cursor-pointer group transition-transform ${isSelected ? 'scale-115' : 'hover:scale-105'}">
           <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-950/95 text-white shadow-xl backdrop-blur-md border" style="border-color: ${markerBorderColor};">
             <div class="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style="background-color: ${tint.dot};">
               <svg class="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5"/></svg>
@@ -1290,8 +1314,8 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       const customIcon = L.divIcon({
         className: 'dam-pin',
         html: markerHtml,
-        iconSize: [120, 34],
-        iconAnchor: [60, 32],
+        iconSize: isCompactDam ? [16, 16] : [120, 34],
+        iconAnchor: isCompactDam ? [8, 8] : [60, 32],
       });
 
       const marker = L.marker([dam.latitude, dam.longitude], {
@@ -1391,7 +1415,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
 
       marker.addTo(damsLayerRef.current!);
     });
-  }, [dams, showDams, selectedDam, isMapReady]);
+  }, [dams, showDams, selectedDam, isMapReady, currentZoom]);
 
   // Flash Flood & Mountain Runoff Layer
   useEffect(() => {
@@ -1571,6 +1595,66 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       }
     }
   }, [selectedProvince, selectedStation, selectedHighwayAlert, selectedDam, selectedFlashFlood, selectedShelter]);
+
+  // Auto-zoom/fitBounds when user types a search query (debounced)
+  useEffect(() => {
+    if (!mapInstanceRef.current) return;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q || q.length < 2) return;
+    if (selectedStation || selectedHighwayAlert || selectedDam || selectedFlashFlood || selectedShelter) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      const map = mapInstanceRef.current;
+      if (!map) return;
+
+      // 1. Direct Thai/English province name match
+      const matchedProv = THAILAND_PROVINCES.find(
+        (p) =>
+          p.name_th.toLowerCase().includes(q) ||
+          p.name_en.toLowerCase().includes(q) ||
+          p.id.toLowerCase() === q
+      );
+
+      if (stations.length > 0) {
+        const coords: [number, number][] = stations
+          .filter((s) => Number.isFinite(s.latitude) && Number.isFinite(s.longitude))
+          .map((s) => [s.latitude, s.longitude]);
+        if (coords.length === 1) {
+          map.flyTo(coords[0], 13, { duration: 0.9 });
+          return;
+        }
+        if (coords.length > 1) {
+          const bounds = L.latLngBounds(coords);
+          if (bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [56, 56], maxZoom: 12, animate: true, duration: 0.8 });
+            return;
+          }
+        }
+      }
+
+      if (dams.length > 0) {
+        const damCoords: [number, number][] = dams.map((d) => [d.latitude, d.longitude]);
+        if (damCoords.length === 1) {
+          map.flyTo(damCoords[0], 12, { duration: 0.9 });
+          return;
+        }
+        const bounds = L.latLngBounds(damCoords);
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [56, 56], maxZoom: 12, animate: true, duration: 0.8 });
+          return;
+        }
+      }
+
+      if (matchedProv) {
+        map.flyTo([matchedProv.lat, matchedProv.lng], matchedProv.zoom || 10, { duration: 1.0 });
+      }
+    }, 450);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, stations.length, dams.length]);
 
   // Reset View to current province or nationwide center
   const handleResetCenter = () => {
@@ -2101,7 +2185,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
                         <Car className="w-4 h-4" />
                       </span>
                       <span className={`text-[13px] leading-tight truncate ${showRoadAlerts ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>
-                        จุดเตือนน้ำท่วมทางหลวง (DOH)
+                        จุดเตือนน้ำท่วมทางหลวง
                       </span>
                     </span>
                     <span

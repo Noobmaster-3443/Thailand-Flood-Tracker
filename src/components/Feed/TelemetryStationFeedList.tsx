@@ -203,7 +203,7 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
               <Gauge className="w-4 h-4 text-cyan-600" />
-              <span>เขื่อนและอ่างเก็บน้ำหลัก (กรมชลประทาน SWOC)</span>
+              <span>เขื่อนและอ่างเก็บน้ำหลัก (กรมชลประทาน)</span>
             </span>
             <span className="text-[11px] text-cyan-800 font-semibold bg-cyan-50 px-2 py-0.5 rounded-full border border-cyan-200">
               {dams.length} อ่างเก็บน้ำ
@@ -253,7 +253,7 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
               <Car className="w-4 h-4 text-amber-600" />
-              <span>แจ้งเตือนเส้นทางน้ำท่วมขัง (กรมทางหลวง DOH)</span>
+              <span>แจ้งเตือนเส้นทางน้ำท่วมขัง (กรมทางหลวง)</span>
             </span>
             <span className="text-[11px] text-amber-700 font-semibold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
               พบ {highwayAlerts.length} จุดเฝ้าระวัง
