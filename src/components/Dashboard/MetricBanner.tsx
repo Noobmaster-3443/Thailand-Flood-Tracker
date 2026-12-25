@@ -154,12 +154,14 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
           {
             key: 'warning',
             priority: warningStations.length > 0 ? 2 : 0,
-            title: 'จ่อล้น / เตือนภัย',
+            title: 'น้ำมาก / เฝ้าระวัง',
             subtitle:
               activeStations.length === 0
                 ? 'ไม่มีข้อมูลสด'
                 : warningStations[0]
-                ? `อ.${warningStations[0].district}`
+                ? warningStations[0].province === 'bangkok'
+                  ? `เขต${(warningStations[0].district || '').replace(/^(เขต|อำเภอ|อ\.)\s*/, '').trim()}`
+                  : `อ.${(warningStations[0].district || '').replace(/^(เขต|อำเภอ|อ\.)\s*/, '').trim()}`
                 : 'ปกติ',
             value: activeStations.length === 0 ? '—' : String(warningStations.length),
             unit: activeStations.length === 0 ? '' : 'จุด',
@@ -325,7 +327,7 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
           </div>
         </div>
 
-        {/* 2. จุดจ่อล้น / เตือนภัย */}
+        {/* 2. จุดน้ำมาก / เฝ้าระวัง */}
         <div
           onClick={() => onFilterSeverity && onFilterSeverity('orange')}
           className={`flex flex-col justify-between min-h-[82px] p-2.5 rounded-xl border transition-colors cursor-pointer ${
@@ -336,7 +338,7 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
         >
           <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs">
             <span className={`font-semibold truncate ${warningStations.length > 0 ? 'text-amber-800' : 'text-slate-600'}`}>
-              จ่อล้น / เตือนภัย
+              น้ำมาก / เฝ้าระวัง
             </span>
             <AlertTriangle className={`w-3.5 h-3.5 flex-shrink-0 ${warningStations.length > 0 ? 'text-amber-600' : 'text-slate-400'}`} />
           </div>
@@ -352,7 +354,11 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
                   <span className="text-[11px] font-normal text-slate-500">จุด</span>
                 </div>
                 <div className="text-[10px] text-slate-500 truncate">
-                  {warningStations[0] ? `อ.${warningStations[0].district}` : 'ปกติ'}
+                  {warningStations[0]
+                    ? warningStations[0].province === 'bangkok'
+                      ? `เขต${(warningStations[0].district || '').replace(/^(เขต|อำเภอ|อ\.)\s*/, '').trim()}`
+                      : `อ.${(warningStations[0].district || '').replace(/^(เขต|อำเภอ|อ\.)\s*/, '').trim()}`
+                    : 'ปกติ'}
                 </div>
               </>
             )}
