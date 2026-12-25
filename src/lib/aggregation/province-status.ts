@@ -58,7 +58,7 @@ export function calculateProvinceStatus(input: StatusInput): ProvinceStatusRepor
     );
   } else if (warningStations.length > 0) {
     evidence.push(
-      `ระดับน้ำสูงใกล้ตลิ่ง ${warningStations.length} จุด: ${formatStationNamesSummary(warningStations)}`
+      `ระดับน้ำมาก (เฝ้าระวัง) ${warningStations.length} จุด: ${formatStationNamesSummary(warningStations)}`
     );
   }
 

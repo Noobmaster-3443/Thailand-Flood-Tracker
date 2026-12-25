@@ -165,7 +165,7 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
           </div>
         </div>
 
-        {/* 2. จุดจ่อล้น / เตือนภัย */}
+        {/* 2. จุดน้ำมาก / เฝ้าระวัง */}
         <div 
           onClick={() => onFilterSeverity && onFilterSeverity('orange')}
           className="p-2 sm:p-2.5 rounded-xl bg-white border border-slate-200 hover:border-orange-300 transition-all cursor-pointer shadow-xs hover:shadow-md"
@@ -173,7 +173,7 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
           <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-500">
             <span className="font-semibold text-orange-700 flex items-center gap-1 sm:gap-1.5 truncate">
               <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-orange-500 flex-shrink-0"></span>
-              <span className="truncate">จ่อล้น / เตือนภัย</span>
+              <span className="truncate">น้ำมาก / เฝ้าระวัง</span>
             </span>
             <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-500 flex-shrink-0" />
           </div>
@@ -189,7 +189,11 @@ export const MetricBanner: React.FC<MetricBannerProps> = ({
                   <span className="text-[10px] sm:text-xs font-semibold text-slate-500 ml-1">จุด</span>
                 </span>
                 <span className="text-[9px] sm:text-[10px] text-slate-500 truncate max-w-[70px] sm:max-w-none">
-                  {warningStations[0] ? `อ.${warningStations[0].district}` : 'เฝ้าระวัง'}
+                  {warningStations[0]
+                    ? warningStations[0].province === 'bangkok'
+                      ? `เขต${(warningStations[0].district || '').replace(/^(เขต|อำเภอ|อ\.)\s*/, '').trim()}`
+                      : `อ.${(warningStations[0].district || '').replace(/^(เขต|อำเภอ|อ\.)\s*/, '').trim()}`
+                    : 'เฝ้าระวัง'}
                 </span>
               </>
             )}
