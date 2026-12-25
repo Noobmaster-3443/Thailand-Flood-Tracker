@@ -300,6 +300,7 @@ const TelemetryMapInner: React.FC<TelemetryMapProps> = ({
             let hasCaution = false;
 
             for (const m of markers) {
+              if ((m as any).__waterCondition === 'no_bank') continue;
               const sev = (m as any).__severity;
               if (sev === 'red') {
                 hasCritical = true;
@@ -707,9 +708,12 @@ const TelemetryMapInner: React.FC<TelemetryMapProps> = ({
     const markers: L.Marker[] = [];
 
     mainStations.forEach((station) => {
-      const col = severityColors[station.severity] || severityColors.yellow;
       const isWater = station.station_type === 'water_level';
       const isRoad = station.station_type === 'highway_flood';
+      const isNoBank = isWater && station.water_condition === 'no_bank';
+      const col = isNoBank
+        ? { hex: '#64748b', border: '#475569', label: 'ไม่มีเกณฑ์ตลิ่ง' }
+        : severityColors[station.severity] || severityColors.yellow;
 
       const iconSvg = isWater 
         ? '<svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918"/></svg>'
@@ -732,6 +736,7 @@ const TelemetryMapInner: React.FC<TelemetryMapProps> = ({
       });
 
       (marker as any).__severity = station.severity;
+      (marker as any).__waterCondition = station.water_condition;
 
       // Lazy Popup creation on click
       marker.bindPopup(() => {
@@ -743,7 +748,9 @@ const TelemetryMapInner: React.FC<TelemetryMapProps> = ({
           yellow: { bg: '#fefce8', border: '#fef08a', text: '#854d0e', bar: '#eab308' },
           green: { bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46', bar: '#10b981' },
         };
-        const tint = isLowWater
+        const tint = isNoBank
+          ? { bg: '#f1f5f9', border: '#cbd5e1', text: '#334155', bar: '#64748b' }
+          : isLowWater
           ? { bg: '#fffbeb', border: '#fde68a', text: '#92400e', bar: '#d97706' }
           : statusTint[station.severity] || statusTint.yellow;
 
@@ -794,7 +801,13 @@ const TelemetryMapInner: React.FC<TelemetryMapProps> = ({
           ? `
             <div class="mt-1 flex items-center justify-between gap-1.5 flex-wrap">
               <span class="text-[10px] text-slate-500 tabular-nums" title="เมตรเหนือระดับน้ำทะเลปานกลาง">
-                ${station.water_level_m_msl} ม.รทก.${station.bank_level_m_msl !== undefined ? ` (ตลิ่ง ${station.bank_level_m_msl} ม.)` : ''}
+                ${station.water_level_m_msl} ม.รทก.${
+                  isNoBank
+                    ? ' (ไม่มีข้อมูลตลิ่ง)'
+                    : station.bank_level_m_msl !== undefined && station.bank_level_m_msl > 0
+                    ? ` (ตลิ่ง ${station.bank_level_m_msl} ม.)`
+                    : ''
+                }
               </span>
               ${trendHtml}
             </div>
@@ -826,7 +839,11 @@ const TelemetryMapInner: React.FC<TelemetryMapProps> = ({
                 <span class="text-[19px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${station.water_level_m_msl}</span>
                 <span class="text-[10px] font-semibold" style="color: ${tint.text}" title="เมตรเหนือระดับน้ำทะเลปานกลาง">ม.รทก.</span>
               </div>
-              <div class="text-[10px] text-slate-500 mt-0.5">ระดับตลิ่ง ${station.bank_level_m_msl ?? '-'} ม.</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">${
+                isNoBank || !station.bank_level_m_msl || station.bank_level_m_msl <= 0
+                  ? '(ไม่มีข้อมูลตลิ่ง)'
+                  : `ระดับตลิ่ง ${station.bank_level_m_msl} ม.`
+              }</div>
             `
           : hasRoadDepth
           ? `

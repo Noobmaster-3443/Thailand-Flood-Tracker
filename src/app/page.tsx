@@ -447,8 +447,8 @@ export default function HomePage() {
       (s) => s.station_type === 'water_level' && (s.river_name?.includes('เจ้าพระยา') || s.basin_name?.includes('เจ้าพระยา'))
     );
     const highestAlert =
-      chaoPhrayaStations.find((s) => s.severity === 'red') ||
-      chaoPhrayaStations.find((s) => s.severity === 'orange');
+      chaoPhrayaStations.find((s) => s.severity === 'red' && s.water_condition !== 'no_bank') ||
+      chaoPhrayaStations.find((s) => s.severity === 'orange' && s.water_condition !== 'no_bank');
     if (highestAlert) return highestAlert;
 
     return (
@@ -472,8 +472,10 @@ export default function HomePage() {
     for (const s of filteredStations) {
       if (s.data_status !== 'STATIC') {
         totalActiveStations++;
-        if (s.severity === 'red') criticalCount++;
-        else if (s.severity === 'orange') warningCount++;
+        if (s.water_condition !== 'no_bank') {
+          if (s.severity === 'red') criticalCount++;
+          else if (s.severity === 'orange') warningCount++;
+        }
       }
     }
     return { criticalCount, warningCount, totalActiveStations };

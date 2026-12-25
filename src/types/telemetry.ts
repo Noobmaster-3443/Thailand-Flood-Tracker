@@ -29,7 +29,7 @@ export interface TelemetryStation {
   ground_level_m_msl?: number;     // ระดับดินเดิม
   capacity_percentage?: number;    // % ความจุลำน้ำ
   diff_from_bank?: number;         // ต่ำกว่าหรือสูงกว่าตลิ่ง (เมตร)
-  water_condition?: 'overflow' | 'high' | 'normal' | 'low' | 'critical_low';
+  water_condition?: 'overflow' | 'high' | 'normal' | 'low' | 'critical_low' | 'no_bank';
   trend?: 'rising' | 'falling' | 'stable';
   trend_delta_m?: number;          // ส่วนต่างเทียบกับรอบก่อนหน้า (เมตร)
   datum_note?: string;             // หมายเหตุฐานอ้างอิงเฉพาะจุด หรือค่าที่ควรตรวจสอบ

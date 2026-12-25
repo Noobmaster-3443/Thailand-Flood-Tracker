@@ -12,13 +12,31 @@ import { evaluateDataFreshness, TELEMETRY_STALE_MS } from '@/lib/format/bangkok-
 const THAIWATER_WATERLEVEL_URL = 'https://api-v3.thaiwater.net/api/v1/thaiwater30/public/waterlevel_load';
 const THAIWATER_RAIN_URL = 'https://api-v3.thaiwater.net/api/v1/thaiwater30/public/rain_24h';
 
-type WaterCondition = 'overflow' | 'high' | 'normal' | 'low' | 'critical_low';
+type WaterCondition = 'overflow' | 'high' | 'normal' | 'low' | 'critical_low' | 'no_bank';
+
+const MAX_PLAUSIBLE_OVERFLOW_M = 20;
+
+function toValidBankLevel(val: unknown): number | undefined {
+  const num = toFiniteNumber(val);
+  if (num === undefined || num <= 0) return undefined;
+  return num;
+}
 
 function determineSeverity(
   level?: number,
   diffText?: string,
-  storagePercent?: number
+  storagePercent?: number,
+  hasValidBank: boolean = true,
+  isAbnormalDiff: boolean = false
 ): { severity: SeverityLevel; label: string; condition: WaterCondition } {
+  // Never mark as overflow/critical when bank reference is missing/invalid (<= 0) or diff is implausibly huge (> 20 m)
+  if (!hasValidBank || isAbnormalDiff) {
+    return {
+      severity: 'green',
+      label: isAbnormalDiff ? 'ค่าตลิ่งผิดปกติ' : 'ไม่มีเกณฑ์ตลิ่ง',
+      condition: 'no_bank',
+    };
+  }
   // 1. Explicit overflow text or storage >= 100% or Level 5 (ThaiWater: น้ำล้นตลิ่ง >100%)
   if ((diffText && diffText.includes('ล้นตลิ่ง')) || level === 5 || (storagePercent !== undefined && storagePercent >= 100)) {
     return { severity: 'red', label: 'ล้นตลิ่ง', condition: 'overflow' };
@@ -153,28 +171,42 @@ export async function fetchThaiWaterWaterLevels(timeoutMs: number = 8000): Promi
 
         const waterLevelMsl = toFiniteNumber(item.waterlevel_msl);
         const previousWaterLevelMsl = toFiniteNumber(item.waterlevel_msl_previous);
-        const bankLevelMsl = toFiniteNumber(item.station?.min_bank) ?? toFiniteNumber(item.station?.left_bank);
+        // Treat null, undefined, NaN, or <= 0 min_bank as "no bank reference" (do NOT coerce to 0)
+        const bankLevelMsl = toValidBankLevel(item.station?.min_bank);
+        const hasValidBank = bankLevelMsl !== undefined;
         const groundLevelMsl = toFiniteNumber(item.station?.ground_level);
-        const storagePercent = toFiniteNumber(item.storage_percent);
+        const storagePercent = hasValidBank ? toFiniteNumber(item.storage_percent) : undefined;
 
-        // Parse diff_wl_bank with correct sign:
-        // When diff_wl_bank_text contains 'ล้นตลิ่ง', water level is above bank (+).
-        // When it contains 'ต่ำกว่าตลิ่ง', water level is below bank (-).
+        const isAbnormalDiff =
+          hasValidBank &&
+          waterLevelMsl !== undefined &&
+          waterLevelMsl - bankLevelMsl > MAX_PLAUSIBLE_OVERFLOW_M;
+
+        // Parse diff_wl_bank ONLY when we have a valid positive bank reference and plausible diff (<= 20 m).
+        // When bank is missing/<=0, ThaiWater API itself returns waterLevel - 0 as fake "ล้นตลิ่ง".
         let diffFromBank: number | undefined = undefined;
-        const rawDiffNum = toFiniteNumber(item.diff_wl_bank);
-        if (rawDiffNum !== undefined) {
-          const rawDiff = Math.abs(rawDiffNum);
-          const isOverflow = Boolean(item.diff_wl_bank_text && item.diff_wl_bank_text.includes('ล้นตลิ่ง'));
-          diffFromBank = isOverflow ? rawDiff : -rawDiff;
+        if (hasValidBank && !isAbnormalDiff) {
+          const rawDiffNum = toFiniteNumber(item.diff_wl_bank);
+          if (rawDiffNum !== undefined) {
+            const rawDiff = Math.abs(rawDiffNum);
+            const isOverflow = Boolean(item.diff_wl_bank_text && item.diff_wl_bank_text.includes('ล้นตลิ่ง'));
+            diffFromBank = isOverflow ? rawDiff : -rawDiff;
+          } else if (waterLevelMsl !== undefined) {
+            diffFromBank = Math.round((waterLevelMsl - bankLevelMsl) * 100) / 100;
+          }
         }
 
         const { severity, label, condition } = determineSeverity(
           item.situation_level,
           item.diff_wl_bank_text,
-          storagePercent
+          storagePercent,
+          hasValidBank,
+          isAbnormalDiff
         );
         const { trend, deltaM } = computeWaterTrend(waterLevelMsl, previousWaterLevelMsl);
-        const datumNote = buildDatumNote(provinceId, waterLevelMsl, bankLevelMsl, groundLevelMsl);
+        const datumNote = !hasValidBank
+          ? 'ไม่มีข้อมูลระดับตลิ่งอ้างอิงจากต้นทาง (แสดงเฉพาะระดับน้ำจริง ม.รทก.)'
+          : buildDatumNote(provinceId, waterLevelMsl, bankLevelMsl, groundLevelMsl);
 
         const observedAt = item.waterlevel_datetime || fetchedAt;
         if (!latestObservedAt || observedAt > latestObservedAt) {
@@ -189,7 +221,11 @@ export async function fetchThaiWaterWaterLevels(timeoutMs: number = 8000): Promi
         if (waterLevelMsl !== undefined) {
           statusParts.push(`ระดับน้ำ ${waterLevelMsl.toFixed(2)} ม.รทก.`);
         }
-        if (diffFromBank !== undefined) {
+        if (!hasValidBank) {
+          statusParts.push('(ไม่มีข้อมูลตลิ่ง)');
+        } else if (isAbnormalDiff) {
+          statusParts.push('(ค่าระดับตลิ่งอ้างอิงผิดปกติ)');
+        } else if (diffFromBank !== undefined) {
           const clearanceLabel = diffFromBank > 0 ? 'ล้นตลิ่ง' : 'ต่ำกว่าตลิ่ง';
           statusParts.push(`${clearanceLabel} ${Math.abs(diffFromBank).toFixed(2)} ม.`);
         }

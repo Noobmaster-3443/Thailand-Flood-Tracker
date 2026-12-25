@@ -34,14 +34,15 @@ export function calculateProvinceStatus(input: StatusInput): ProvinceStatusRepor
   const activeProvDams = provDams.filter((d) => d.data_status !== 'STATIC');
 
   // 1. Water level metrics
-  // Genuine overflow requires: severity is 'red' OR diff_from_bank is strictly positive (> 0)
-  const overflowStations = activeProvStations.filter(
+  // Exclude stations without valid bank reference ('no_bank') from overflow/warning alerts
+  const evaluatedProvStations = activeProvStations.filter((s) => s.water_condition !== 'no_bank');
+  const overflowStations = evaluatedProvStations.filter(
     (s) => s.severity === 'red' || (s.diff_from_bank !== undefined && s.diff_from_bank > 0)
   );
-  const warningStations = activeProvStations.filter(
+  const warningStations = evaluatedProvStations.filter(
     (s) => s.severity === 'orange' || (s.capacity_percentage !== undefined && s.capacity_percentage >= 85)
   );
-  const watchStations = activeProvStations.filter((s) => s.severity === 'yellow');
+  const watchStations = evaluatedProvStations.filter((s) => s.severity === 'yellow');
 
   const formatStationNamesSummary = (list: TelemetryStation[]) => {
     const shown = list
