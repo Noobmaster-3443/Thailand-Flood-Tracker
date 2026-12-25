@@ -723,26 +723,87 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       // Lazy Popup creation on click
       marker.bindPopup(() => {
         const typeLabel = isWater ? 'สถานีวัดระดับน้ำ' : isRoad ? 'จุดน้ำท่วมผิวทาง' : 'สถานีวัดฝน';
-        const statusTint: Record<SeverityLevel, { bg: string; border: string; text: string }> = {
-          red: { bg: '#fef2f2', border: '#fecaca', text: '#991b1b' },
-          orange: { bg: '#fff7ed', border: '#fed7aa', text: '#9a3412' },
-          yellow: { bg: '#fefce8', border: '#fef08a', text: '#854d0e' },
-          green: { bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46' },
+        const isLowWater = isWater && (station.water_condition === 'low' || station.water_condition === 'critical_low');
+        const statusTint: Record<SeverityLevel, { bg: string; border: string; text: string; bar: string }> = {
+          red: { bg: '#fef2f2', border: '#fecaca', text: '#991b1b', bar: '#ef4444' },
+          orange: { bg: '#fff7ed', border: '#fed7aa', text: '#9a3412', bar: '#f97316' },
+          yellow: { bg: '#fefce8', border: '#fef08a', text: '#854d0e', bar: '#eab308' },
+          green: { bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46', bar: '#10b981' },
         };
-        const tint = statusTint[station.severity] || statusTint.yellow;
+        const tint = isLowWater
+          ? { bg: '#fffbeb', border: '#fde68a', text: '#92400e', bar: '#d97706' }
+          : statusTint[station.severity] || statusTint.yellow;
 
         const hasWater = station.water_level_m_msl !== undefined && station.water_level_m_msl !== null;
+        const hasDiff = hasWater && station.diff_from_bank !== undefined && station.diff_from_bank !== null;
+        const hasCapacity = isWater && station.capacity_percentage !== undefined && station.capacity_percentage !== null && Number.isFinite(station.capacity_percentage) && station.capacity_percentage >= 0;
         const hasRain = !hasWater && station.rain_24h_mm !== undefined && station.rain_24h_mm !== null;
         const hasRoadDepth = isRoad && station.water_depth_cm !== undefined && station.water_depth_cm !== null;
 
-        const metricHtml = hasWater
+        const trendHtml = (() => {
+          if (!isWater || !station.trend) return '';
+          if (station.trend === 'rising') {
+            const cm = station.trend_delta_m !== undefined ? Math.round(Math.abs(station.trend_delta_m) * 100) : 0;
+            return `<span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-orange-700 bg-orange-100/80 px-1.5 py-0.5 rounded-md tabular-nums">↗ ขึ้น${cm > 0 ? ` ${cm} ซม.` : ''}</span>`;
+          }
+          if (station.trend === 'falling') {
+            const cm = station.trend_delta_m !== undefined ? Math.round(Math.abs(station.trend_delta_m) * 100) : 0;
+            return `<span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-sky-700 bg-sky-100/80 px-1.5 py-0.5 rounded-md tabular-nums">↘ ลดลง${cm > 0 ? ` ${cm} ซม.` : ''}</span>`;
+          }
+          return `<span class="inline-flex items-center gap-0.5 text-[10px] font-medium text-slate-600 bg-white/80 px-1.5 py-0.5 rounded-md border border-slate-200/70">→ ทรงตัว</span>`;
+        })();
+
+        const capacityPct = hasCapacity ? station.capacity_percentage! : 0;
+        const barWidth = Math.min(Math.max(capacityPct, 0), 100);
+        const gaugeHtml = hasCapacity
           ? `
-            <div class="flex items-baseline gap-1 leading-none">
-              <span class="text-[22px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${station.water_level_m_msl}</span>
-              <span class="text-[11px] font-semibold" style="color: ${tint.text}">ม.รทก.</span>
+            <div class="mt-2 pt-2 border-t" style="border-color: ${tint.border};">
+              <div class="flex items-center justify-between gap-2 text-[10px] mb-1">
+                <span class="text-slate-600 font-medium">ความจุลำน้ำ</span>
+                <span class="font-bold tabular-nums" style="color: ${tint.text}">${capacityPct.toFixed(0)}%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-white/90 overflow-hidden border border-black/5">
+                <div class="h-full rounded-full transition-all" style="width: ${barWidth}%; background-color: ${tint.bar};"></div>
+              </div>
             </div>
-            <div class="text-[10px] text-slate-500 mt-1">ระดับตลิ่ง ${station.bank_level_m_msl ?? '-'} ม.</div>
           `
+          : '';
+
+        const waterSublineHtml = hasWater
+          ? `
+            <div class="mt-1.5 flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[10px] text-slate-500 tabular-nums" title="เมตรเหนือระดับน้ำทะเลปานกลาง">
+                ${station.water_level_m_msl} ม.รทก.${station.bank_level_m_msl !== undefined ? ` (ตลิ่ง ${station.bank_level_m_msl} ม.)` : ''}
+              </span>
+              ${trendHtml}
+            </div>
+          `
+          : '';
+
+        const datumNoteHtml = station.datum_note
+          ? `<div class="mt-2 px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-[10px] text-slate-600 leading-snug">ⓘ ${station.datum_note}</div>`
+          : '';
+
+        const riverSubtitleHtml = isWater && station.river_name && station.river_name !== station.basin_name
+          ? `<div class="text-[11px] text-slate-500 mt-0.5 truncate">${station.river_name}</div>`
+          : '';
+
+        const metricHtml = hasWater
+          ? hasDiff
+            ? `
+              <div class="text-[10px] font-medium text-slate-500 mb-0.5">${station.diff_from_bank! > 0 ? 'สูงกว่าตลิ่ง' : 'ต่ำกว่าตลิ่ง'}</div>
+              <div class="flex items-baseline gap-1 leading-none">
+                <span class="text-[22px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${Math.abs(station.diff_from_bank!).toFixed(2)}</span>
+                <span class="text-[11px] font-semibold" style="color: ${tint.text}">ม.</span>
+              </div>
+            `
+            : `
+              <div class="flex items-baseline gap-1 leading-none">
+                <span class="text-[22px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${station.water_level_m_msl}</span>
+                <span class="text-[11px] font-semibold" style="color: ${tint.text}" title="เมตรเหนือระดับน้ำทะเลปานกลาง">ม.รทก.</span>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-1">ระดับตลิ่ง ${station.bank_level_m_msl ?? '-'} ม.</div>
+            `
           : hasRoadDepth
           ? `
             <div class="flex items-baseline gap-1 leading-none">
@@ -793,12 +854,12 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
               return 'แสดงตำแหน่งอ้างอิง';
             })();
 
-        const statusText = (hasWater || hasRain)
+        const statusText = hasRain
           ? station.severity_label.replace(/\s*\([^)]*\)\s*$/, '')
           : station.severity_label;
 
         return `
-          <div class="p-1 font-sans min-w-[260px] max-w-[300px] text-slate-800 select-text">
+          <div class="p-1 font-sans min-w-[268px] max-w-[308px] text-slate-800 select-text">
             <div class="pr-5">
               <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
                 <span class="w-4 h-4 rounded-md flex items-center justify-center flex-shrink-0" style="background-color: ${col.hex}">${iconSvg}</span>
@@ -807,17 +868,24 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
                 <span class="font-medium text-slate-400 tabular-nums">${station.station_code}</span>
               </div>
               <div class="font-bold text-[15px] text-slate-900 leading-snug mt-0.5">${station.name_th}</div>
+              ${riverSubtitleHtml}
             </div>
 
-            <div class="mt-2.5 rounded-xl px-3 py-2.5 flex items-center justify-between gap-3 border" style="background-color: ${tint.bg}; border-color: ${tint.border};">
-              <div>${metricHtml}</div>
-              <div class="text-right flex-shrink-0">
-                <div class="inline-flex items-center gap-1.5 text-xs font-bold" style="color: ${tint.text}">
-                  <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: ${col.hex}"></span>
-                  <span>${statusText}</span>
+            <div class="mt-2.5 rounded-xl px-3 py-2.5 border" style="background-color: ${tint.bg}; border-color: ${tint.border};">
+              <div class="flex items-start justify-between gap-3">
+                <div>${metricHtml}</div>
+                <div class="text-right flex-shrink-0 pt-0.5">
+                  <div class="inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap" style="color: ${tint.text}">
+                    <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: ${isLowWater ? '#d97706' : col.hex}"></span>
+                    <span>${statusText}</span>
+                  </div>
                 </div>
               </div>
+              ${gaugeHtml}
+              ${waterSublineHtml}
             </div>
+
+            ${datumNoteHtml}
 
             <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px]">
               <span class="text-slate-500 truncate">${station.source_name_th}</span>
@@ -2073,10 +2141,13 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
                   </div>
                   <div className="grid grid-cols-4 gap-1 text-[10px] font-medium text-slate-700 text-center">
                     <span>ปกติ</span>
-                    <span>เฝ้าระวัง</span>
-                    <span>เตือนภัย</span>
-                    <span className="text-red-600 font-semibold">วิกฤต</span>
+                    <span>น้ำน้อย</span>
+                    <span>น้ำมาก</span>
+                    <span className="text-red-600 font-semibold">ล้นตลิ่ง</span>
                   </div>
+                  <p className="text-[10px] text-slate-400 leading-snug">
+                    สีเหลืองหมายถึงระดับน้ำน้อย/เฝ้าระวัง ไม่ใช่น้ำล้นตลิ่ง
+                  </p>
                 </div>
               </div>
 

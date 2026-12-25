@@ -215,38 +215,102 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
               </div>
             </div>
           ) : isWater ? (
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-center">
-                <span className="text-xs text-slate-500 block">ระดับน้ำปัจจุบัน</span>
-                <span className="text-2xl font-black text-slate-900 mt-0.5 block">
-                  {station.water_level_m_msl ?? '-'} <span className="text-xs font-normal text-slate-600" title="เมตรเหนือระดับน้ำทะเลปานกลาง">ม.รทก.</span>
-                </span>
-                <span className="text-[10px] text-slate-400 block -mt-0.5">เมตรเหนือระดับน้ำทะเลปานกลาง</span>
-                <span className="text-[11px] text-slate-500 mt-1 block">
-                  ระดับตลิ่ง: <b>{station.bank_level_m_msl ?? '-'} ม.</b>
-                </span>
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-center">
+                  <span className="text-xs text-slate-500 block">ระยะห่างจากตลิ่ง</span>
+                  <span className={`text-2xl font-black mt-0.5 block tabular-nums ${
+                    station.diff_from_bank !== undefined && station.diff_from_bank > 0
+                      ? 'text-red-600'
+                      : station.water_condition === 'low' || station.water_condition === 'critical_low'
+                      ? 'text-amber-700'
+                      : 'text-slate-900'
+                  }`}>
+                    {station.diff_from_bank !== undefined ? (
+                      <>
+                        {Math.abs(station.diff_from_bank).toFixed(2)}{' '}
+                        <span className="text-xs font-normal text-slate-600">ม.</span>
+                      </>
+                    ) : (
+                      '-'
+                    )}
+                  </span>
+                  <span className="text-[11px] text-slate-500 mt-1 block">
+                    {station.diff_from_bank !== undefined && station.diff_from_bank > 0 ? (
+                      <b className="text-red-600">สูงกว่าตลิ่ง (ล้นตลิ่ง)</b>
+                    ) : station.diff_from_bank !== undefined && station.diff_from_bank < 0 ? (
+                      <b className="text-emerald-700">ต่ำกว่าตลิ่ง</b>
+                    ) : (
+                      <b className="text-slate-600">เสมอริมตลิ่ง</b>
+                    )}
+                  </span>
+                  <span className="text-[10px] text-slate-400 mt-0.5 block tabular-nums">
+                    ระดับน้ำ {station.water_level_m_msl ?? '-'} ม.รทก. (ตลิ่ง {station.bank_level_m_msl ?? '-'} ม.)
+                  </span>
+                </div>
+
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-center">
+                  <span className="text-xs text-slate-500 block">ความจุลำน้ำ</span>
+                  <span className={`text-2xl font-black mt-0.5 block tabular-nums ${
+                    (station.capacity_percentage || 0) >= 100
+                      ? 'text-red-600'
+                      : station.water_condition === 'high'
+                      ? 'text-orange-600'
+                      : station.water_condition === 'low' || station.water_condition === 'critical_low'
+                      ? 'text-amber-700'
+                      : 'text-blue-700'
+                  }`}>
+                    {station.capacity_percentage !== undefined ? `${station.capacity_percentage.toFixed(0)}%` : '-'}
+                  </span>
+                  {station.trend ? (
+                    <span className={`text-[11px] mt-1 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full font-semibold tabular-nums ${
+                      station.trend === 'rising'
+                        ? 'bg-orange-100 text-orange-700'
+                        : station.trend === 'falling'
+                        ? 'bg-sky-100 text-sky-700'
+                        : 'bg-slate-200/70 text-slate-600'
+                    }`}>
+                      {station.trend === 'rising'
+                        ? `↗ เพิ่มขึ้น ${station.trend_delta_m !== undefined ? `${Math.round(Math.abs(station.trend_delta_m) * 100)} ซม.` : ''}`
+                        : station.trend === 'falling'
+                        ? `↘ ลดลง ${station.trend_delta_m !== undefined ? `${Math.round(Math.abs(station.trend_delta_m) * 100)} ซม.` : ''}`
+                        : '→ ทรงตัว'}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-slate-400 mt-1 block">เทียบท้องน้ำ–ระดับตลิ่ง</span>
+                  )}
+                </div>
               </div>
 
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-center">
-                <span className="text-xs text-slate-500 block">ความจุลำน้ำ</span>
-                <span className={`text-2xl font-black mt-0.5 block ${
-                  (station.capacity_percentage || 0) >= 100 ? 'text-red-600' : 'text-blue-700'
-                }`}>
-                  {station.capacity_percentage ?? '-'}%
-                </span>
-                <span className="text-[11px] text-slate-500 mt-1 block">
-                  {station.diff_from_bank !== undefined && station.diff_from_bank > 0 ? (
-                    <b className="text-red-600">สูงกว่าตลิ่ง +{station.diff_from_bank.toFixed(2)} ม.</b>
-                  ) : station.diff_from_bank !== undefined && station.diff_from_bank < 0 ? (
-                    <b className="text-emerald-700">ต่ำกว่าตลิ่ง {Math.abs(station.diff_from_bank).toFixed(2)} ม.</b>
-                  ) : (
-                    <b className="text-slate-600">ระดับเสมอริมตลิ่ง</b>
-                  )}
-                </span>
-                <span className="text-[10px] text-slate-400 mt-0.5 block">
-                  เทียบระดับท้องน้ำ/เกณฑ์ สสน.
-                </span>
-              </div>
+              {station.capacity_percentage !== undefined && Number.isFinite(station.capacity_percentage) && station.capacity_percentage >= 0 && (
+                <div className="px-3.5 py-2.5 bg-slate-50 rounded-2xl border border-slate-200">
+                  <div className="flex items-center justify-between text-[10px] text-slate-500 mb-1.5 tabular-nums">
+                    <span>ท้องน้ำ {station.ground_level_m_msl !== undefined ? `${station.ground_level_m_msl} ม.` : '0%'}</span>
+                    <span className="font-semibold text-slate-700">{station.capacity_percentage.toFixed(1)}%</span>
+                    <span>ตลิ่ง {station.bank_level_m_msl !== undefined ? `${station.bank_level_m_msl} ม.` : '100%'}</span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-slate-200/80 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        station.capacity_percentage >= 100
+                          ? 'bg-red-500'
+                          : station.water_condition === 'high'
+                          ? 'bg-orange-500'
+                          : station.water_condition === 'low' || station.water_condition === 'critical_low'
+                          ? 'bg-amber-600'
+                          : 'bg-emerald-500'
+                      }`}
+                      style={{ width: `${Math.min(Math.max(station.capacity_percentage, 0), 100)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {station.datum_note && (
+                <div className="px-3 py-2 rounded-xl bg-amber-50/70 border border-amber-200/80 text-[11px] text-amber-900 leading-snug">
+                  ⓘ {station.datum_note}
+                </div>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2.5">
