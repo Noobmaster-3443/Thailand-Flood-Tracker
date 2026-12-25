@@ -32,6 +32,8 @@ export interface DynamicTelemetryMapProps {
   onSelectShelter?: (shelter: EvacuationShelter | null) => void;
   selectedDistrict: string;
   selectedProvince?: string;
+  searchQuery?: string;
+  isFilterPanelOpen?: boolean;
   onOpenWeatherModal?: () => void;
   onOpenToxinMode?: () => void;
   isBottomSheetExpanded?: boolean;

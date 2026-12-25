@@ -7,6 +7,7 @@
 import { TelemetryStation, SeverityLevel } from '@/types/telemetry';
 import { DataResult, DataStatus } from './types';
 import { findProvinceByCode, findProvinceByName, findClosestProvince } from '@/data/thailand-provinces';
+import { evaluateDataFreshness, TELEMETRY_STALE_MS } from '@/lib/format/bangkok-time';
 
 const THAIWATER_WATERLEVEL_URL = 'https://api-v3.thaiwater.net/api/v1/thaiwater30/public/waterlevel_load';
 const THAIWATER_RAIN_URL = 'https://api-v3.thaiwater.net/api/v1/thaiwater30/public/rain_24h';
@@ -277,11 +278,13 @@ export async function fetchThaiWaterWaterLevels(timeoutMs: number = 8000): Promi
         };
       });
 
+    const overallFreshness = evaluateDataFreshness(latestObservedAt, TELEMETRY_STALE_MS);
+
     return {
       data: normalizedStations,
       source: 'ThaiWater (HII) Water Level Telemetry',
       sourceAgency: 'HII',
-      status: 'LIVE',
+      status: overallFreshness.status,
       fetchedAt,
       observedAt: latestObservedAt,
     };
@@ -399,11 +402,13 @@ export async function fetchThaiWaterRainfall(timeoutMs: number = 8000): Promise<
         };
       });
 
+    const overallFreshness = evaluateDataFreshness(latestObservedAt, TELEMETRY_STALE_MS);
+
     return {
       data: normalizedRainStations,
       source: 'ThaiWater (HII) 24h Rainfall Telemetry',
       sourceAgency: 'HII',
-      status: 'LIVE',
+      status: overallFreshness.status,
       fetchedAt,
       observedAt: latestObservedAt,
     };

@@ -86,6 +86,8 @@ interface TelemetryMapProps {
   onSelectShelter?: (shelter: EvacuationShelter | null) => void;
   selectedDistrict: string;
   selectedProvince?: string;
+  searchQuery?: string;
+  isFilterPanelOpen?: boolean;
   onOpenWeatherModal?: () => void;
   onOpenToxinMode?: () => void;
   isBottomSheetExpanded?: boolean;
@@ -98,7 +100,7 @@ const severityColors: Record<SeverityLevel, { hex: string; border: string; label
   green: { hex: '#10b981', border: '#047857', label: 'ระดับน้ำปกติ' },
 };
 
-export const TelemetryMap: React.FC<TelemetryMapProps> = ({
+const TelemetryMapInner: React.FC<TelemetryMapProps> = ({
   stations,
   highwayAlerts,
   gistdaGeoJson,
@@ -118,6 +120,8 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
   onSelectShelter,
   selectedDistrict,
   selectedProvince = 'all',
+  searchQuery = '',
+  isFilterPanelOpen = false,
   onOpenWeatherModal,
   onOpenToxinMode,
   isBottomSheetExpanded = false,
@@ -143,7 +147,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
   const [radarRetryKey, setRadarRetryKey] = useState<number>(0);
   const [isLayersOpen, setIsLayersOpen] = useState<boolean>(false);
   const [isLegendOpen, setIsLegendOpen] = useState<boolean>(false);
-  useEffect(() => { if (isBottomSheetExpanded) { setIsLayersOpen(false); setIsLegendOpen(false); } }, [isBottomSheetExpanded]);
+  useEffect(() => { if (isBottomSheetExpanded || isFilterPanelOpen) { setIsLayersOpen(false); setIsLegendOpen(false); } }, [isBottomSheetExpanded, isFilterPanelOpen]);
   useEffect(() => {
     if (!isLayersOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -221,6 +225,8 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
   const flashFloodsLayerRef = useRef<L.LayerGroup | null>(null);
   const sheltersLayerRef = useRef<L.LayerGroup | null>(null);
   const radarTileLayerRef = useRef<L.TileLayer | null>(null);
+  const stationMarkersRef = useRef<Map<string, L.Marker>>(new Map());
+  const damMarkersRef = useRef<Map<string, L.Marker>>(new Map());
 
   // Initialize Leaflet Map
   useEffect(() => {
@@ -265,6 +271,9 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
             '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> | HII ThaiWater & GISTDA',
           subdomains: ['a', 'b', 'c'],
           maxZoom: 19,
+          keepBuffer: 2,
+          updateWhenZooming: false,
+          updateWhenIdle: true,
         }
       ).addTo(map);
 
@@ -279,6 +288,11 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
           spiderfyOnMaxZoom: true,
           showCoverageOnHover: false,
           zoomToBoundsOnClick: true,
+          chunkedLoading: true,
+          chunkInterval: 100,
+          chunkDelay: 25,
+          removeOutsideVisibleBounds: true,
+          animateAddingMarkers: false,
           iconCreateFunction: (cluster) => {
             const markers = cluster.getAllChildMarkers();
             let hasCritical = false;
@@ -309,7 +323,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
               : 'bg-emerald-600 ring-2 ring-emerald-200 text-white';
 
             const html = `
-              <div class="flex items-center justify-center gap-1 w-9 h-9 rounded-full shadow-md font-bold text-xs ${badgeCls} transition-transform hover:scale-105">
+              <div class="flex items-center justify-center gap-1 w-9 h-9 rounded-full shadow-md font-bold text-xs ${badgeCls}">
                 <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 009 0 4.5 4.5 0 019 0m-18-6a4.5 4.5 0 009 0 4.5 4.5 0 019 0" />
                 </svg>
@@ -337,6 +351,11 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
           spiderfyOnMaxZoom: true,
           showCoverageOnHover: false,
           zoomToBoundsOnClick: true,
+          chunkedLoading: true,
+          chunkInterval: 100,
+          chunkDelay: 25,
+          removeOutsideVisibleBounds: true,
+          animateAddingMarkers: false,
           iconCreateFunction: (cluster) => {
             const markers = cluster.getAllChildMarkers();
             let hasCritical = false;
@@ -362,7 +381,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
               : 'bg-blue-600 ring-2 ring-blue-200 text-white';
 
             const html = `
-              <div class="flex items-center justify-center gap-1 w-9 h-9 rounded-full shadow-md font-bold text-xs ${badgeCls} transition-transform hover:scale-105">
+              <div class="flex items-center justify-center gap-1 w-9 h-9 rounded-full shadow-md font-bold text-xs ${badgeCls}">
                 <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.948c0-.621-.504-1.125-1.125-1.125H4.125C3.504 5.5 3 6.004 3 6.625v8.25"/></svg>
                 <span>${count}</span>
               </div>
@@ -521,6 +540,9 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
           attribution:
             '&copy; <a href="https://www.esri.com" target="_blank">Esri</a>, Maxar, Earthstar Geographics',
           maxZoom: 19,
+          keepBuffer: 2,
+          updateWhenZooming: false,
+          updateWhenIdle: true,
         }
       ).addTo(map);
     } else {
@@ -531,6 +553,9 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
             '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
           subdomains: ['a', 'b', 'c'],
           maxZoom: 19,
+          keepBuffer: 2,
+          updateWhenZooming: false,
+          updateWhenIdle: true,
         }
       ).addTo(map);
     }
@@ -674,6 +699,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
     if (!stationsLayerRef.current || !mapInstanceRef.current) return;
 
     stationsLayerRef.current.clearLayers();
+    stationMarkersRef.current.clear();
 
     const mainStations = stations.filter(
       (s) => !s.id.startsWith('bma-road-') && s.source_agency !== 'BMA DDS'
@@ -688,7 +714,6 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       const col = isNoBank
         ? { hex: '#64748b', border: '#475569', label: 'ไม่มีเกณฑ์ตลิ่ง' }
         : severityColors[station.severity] || severityColors.yellow;
-      const isSelected = selectedStation?.id === station.id;
 
       const iconSvg = isWater 
         ? '<svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918"/></svg>'
@@ -696,20 +721,8 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
         ? '<svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.948c0-.621-.504-1.125-1.125-1.125H4.125C3.504 5.5 3 6.004 3 6.625v8.25"/></svg>'
         : '<svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z"/></svg>';
 
-      // Modern solid capsule matching road cluster aesthetic
-      const markerHtml = `
-        <div class="relative flex flex-col items-center cursor-pointer group transition-transform ${isSelected ? 'scale-110 z-50' : 'hover:scale-105'}">
-          <div class="flex items-center gap-1 px-1.5 py-0.5 rounded-full text-white shadow-xs border border-white/60" style="background-color: ${col.hex};">
-            <div class="w-3 h-3 flex items-center justify-center flex-shrink-0">
-              ${iconSvg}
-            </div>
-            <span class="text-[10px] font-bold tracking-tight text-white leading-none whitespace-nowrap">
-              ${station.station_code}
-            </span>
-          </div>
-          <div class="w-1.5 h-1.5 -mt-0.5 rotate-45" style="background-color: ${col.hex};"></div>
-        </div>
-      `;
+      // Modern solid capsule matching road cluster aesthetic (no per-pin CSS transition for smooth pan/zoom)
+      const markerHtml = `<div class="relative flex flex-col items-center cursor-pointer"><div class="flex items-center gap-1 px-1.5 py-0.5 rounded-full text-white shadow-sm border border-white/60" style="background-color:${col.hex}"><div class="w-3 h-3 flex items-center justify-center flex-shrink-0">${iconSvg}</div><span class="text-[10px] font-bold tracking-tight text-white leading-none whitespace-nowrap">${station.station_code}</span></div><div class="w-1.5 h-1.5 -mt-0.5 rotate-45" style="background-color:${col.hex}"></div></div>`;
 
       const customIcon = L.divIcon({
         className: 'telemetry-station-pin',
@@ -942,12 +955,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
         marker.openPopup();
       });
 
-      if (isSelected) {
-        setTimeout(() => {
-          marker.openPopup();
-        }, 150);
-      }
-
+      stationMarkersRef.current.set(station.id, marker);
       markers.push(marker);
     });
 
@@ -956,7 +964,18 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
     } else {
       markers.forEach((m) => stationsLayerRef.current!.addLayer(m));
     }
-  }, [stations, selectedStation, isMapReady]);
+  }, [stations, isMapReady]);
+
+  // Lightweight popup open on selectedStation change (avoids rebuilding all 1,900+ markers)
+  useEffect(() => {
+    if (!selectedStation) return;
+    const marker = stationMarkersRef.current.get(selectedStation.id);
+    if (!marker) return;
+    const timer = setTimeout(() => {
+      marker.openPopup();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [selectedStation]);
 
   // Highway Flood Alerts Layer (DOH)
   useEffect(() => {
@@ -971,8 +990,8 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       const isImpassable = !alert.passable;
 
       const markerHtml = `
-        <div class="relative flex flex-col items-center cursor-pointer group transition-transform ${isSelected ? 'scale-115 z-50' : 'hover:scale-105'}">
-          <div class="flex items-center gap-1.5 px-2 py-1 rounded-full text-white shadow-xl backdrop-blur-md border border-white/25 ${
+        <div class="relative flex flex-col items-center cursor-pointer ${isSelected ? 'scale-115' : ''}">
+          <div class="flex items-center gap-1.5 px-2 py-1 rounded-full text-white shadow-md border border-white/25 ${
             isImpassable ? 'bg-red-600 ring-2 ring-red-400' : 'bg-amber-600 ring-1 ring-amber-300'
           }">
             <div class="w-4 h-4 rounded-full bg-white/25 flex items-center justify-center flex-shrink-0">
@@ -1250,6 +1269,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
     if (!damsLayerRef.current || !mapInstanceRef.current) return;
 
     damsLayerRef.current.clearLayers();
+    damMarkersRef.current.clear();
 
     if (!showDams) return;
 
@@ -1286,23 +1306,10 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
     };
 
     dams.forEach((dam) => {
-      const isSelected = selectedDam?.id === dam.id;
       const tint = damStatusTint[dam.severity] || damStatusTint.green;
       const shortName = dam.name_th.includes('นฤบดินทร') ? 'เขื่อนห้วยโสมง' : dam.name_th;
       const markerBorderColor = dam.severity === 'red' ? '#fca5a5' : dam.severity === 'orange' ? '#fdba74' : dam.severity === 'yellow' ? '#fde047' : 'rgba(34, 211, 238, 0.45)';
-      const markerHtml = `
-        <div class="relative flex flex-col items-center cursor-pointer group transition-transform ${isSelected ? 'scale-115 z-50' : 'hover:scale-105'}">
-          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-950/95 text-white shadow-xl backdrop-blur-md border" style="border-color: ${markerBorderColor};">
-            <div class="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style="background-color: ${tint.dot};">
-              <svg class="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5"/></svg>
-            </div>
-            <span class="text-[11px] font-bold text-white tracking-wide leading-none whitespace-nowrap tabular-nums">
-              ${shortName} (${dam.capacity_percentage}%)
-            </span>
-          </div>
-          <div class="w-2 h-2 -mt-1 rotate-45 bg-cyan-950/95 border-r border-b" style="border-color: ${markerBorderColor};"></div>
-        </div>
-      `;
+      const markerHtml = `<div class="relative flex flex-col items-center cursor-pointer"><div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-950 text-white shadow-md border" style="border-color:${markerBorderColor}"><div class="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style="background-color:${tint.dot}"><svg class="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5"/></svg></div><span class="text-[11px] font-bold text-white tracking-wide leading-none whitespace-nowrap tabular-nums">${shortName} (${dam.capacity_percentage}%)</span></div><div class="w-2 h-2 -mt-1 rotate-45 bg-cyan-950 border-r border-b" style="border-color:${markerBorderColor}"></div></div>`;
 
       const customIcon = L.divIcon({
         className: 'dam-pin',
@@ -1402,13 +1409,19 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       marker.bindPopup(popupHtml, { offset: [0, -28], closeButton: true, autoPan: true });
       marker.on('click', () => marker.openPopup());
 
-      if (isSelected) {
-        setTimeout(() => marker.openPopup(), 150);
-      }
-
+      damMarkersRef.current.set(dam.id, marker);
       marker.addTo(damsLayerRef.current!);
     });
-  }, [dams, showDams, selectedDam, isMapReady]);
+  }, [dams, showDams, isMapReady]);
+
+  // Lightweight popup open on selectedDam change
+  useEffect(() => {
+    if (!selectedDam) return;
+    const marker = damMarkersRef.current.get(selectedDam.id);
+    if (!marker) return;
+    const timer = setTimeout(() => marker.openPopup(), 150);
+    return () => clearTimeout(timer);
+  }, [selectedDam]);
 
   // Flash Flood & Mountain Runoff Layer
   useEffect(() => {
@@ -1421,9 +1434,9 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
     flashFloodAlerts.forEach((alert) => {
       const isSelected = selectedFlashFlood?.id === alert.id;
       const markerHtml = `
-        <div class="relative flex flex-col items-center cursor-pointer group transition-transform ${isSelected ? 'scale-115 z-50' : 'hover:scale-105'}">
-          <div class="absolute -top-1 w-6 h-6 rounded-full animate-ping opacity-75 bg-rose-500"></div>
-          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-900/95 text-white shadow-xl backdrop-blur-md border border-rose-300/40">
+        <div class="relative flex flex-col items-center cursor-pointer ${isSelected ? 'scale-115' : ''}">
+          <div class="absolute -top-1 w-6 h-6 rounded-full opacity-50 bg-rose-500"></div>
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-900 text-white shadow-md border border-rose-300/40">
             <div class="w-4 h-4 rounded-full bg-rose-600 flex items-center justify-center flex-shrink-0">
               <svg class="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
             </div>
@@ -1490,8 +1503,8 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
     shelters.forEach((shelter) => {
       const isSelected = selectedShelter?.id === shelter.id;
       const markerHtml = `
-        <div class="relative flex flex-col items-center cursor-pointer group transition-transform ${isSelected ? 'scale-115 z-50' : 'hover:scale-105'}">
-          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-900/95 text-white shadow-xl backdrop-blur-md border border-emerald-400/40">
+        <div class="relative flex flex-col items-center cursor-pointer ${isSelected ? 'scale-115' : ''}">
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-900 text-white shadow-md border border-emerald-400/40">
             <div class="w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">
               <svg class="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
             </div>
@@ -1588,6 +1601,66 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
       }
     }
   }, [selectedProvince, selectedStation, selectedHighwayAlert, selectedDam, selectedFlashFlood, selectedShelter]);
+
+  // Auto-zoom/fitBounds when user types a search query (debounced)
+  useEffect(() => {
+    if (!mapInstanceRef.current) return;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q || q.length < 2) return;
+    if (selectedStation || selectedHighwayAlert || selectedDam || selectedFlashFlood || selectedShelter) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      const map = mapInstanceRef.current;
+      if (!map) return;
+
+      // 1. Direct Thai/English province name match
+      const matchedProv = THAILAND_PROVINCES.find(
+        (p) =>
+          p.name_th.toLowerCase().includes(q) ||
+          p.name_en.toLowerCase().includes(q) ||
+          p.id.toLowerCase() === q
+      );
+
+      if (stations.length > 0) {
+        const coords: [number, number][] = stations
+          .filter((s) => Number.isFinite(s.latitude) && Number.isFinite(s.longitude))
+          .map((s) => [s.latitude, s.longitude]);
+        if (coords.length === 1) {
+          map.flyTo(coords[0], 13, { duration: 0.9 });
+          return;
+        }
+        if (coords.length > 1) {
+          const bounds = L.latLngBounds(coords);
+          if (bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [56, 56], maxZoom: 12, animate: true, duration: 0.8 });
+            return;
+          }
+        }
+      }
+
+      if (dams.length > 0) {
+        const damCoords: [number, number][] = dams.map((d) => [d.latitude, d.longitude]);
+        if (damCoords.length === 1) {
+          map.flyTo(damCoords[0], 12, { duration: 0.9 });
+          return;
+        }
+        const bounds = L.latLngBounds(damCoords);
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [56, 56], maxZoom: 12, animate: true, duration: 0.8 });
+          return;
+        }
+      }
+
+      if (matchedProv) {
+        map.flyTo([matchedProv.lat, matchedProv.lng], matchedProv.zoom || 10, { duration: 1.0 });
+      }
+    }, 450);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, stations.length, dams.length]);
 
   // Reset View to current province or nationwide center
   const handleResetCenter = () => {
@@ -2118,7 +2191,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
                         <Car className="w-4 h-4" />
                       </span>
                       <span className={`text-[13px] leading-tight truncate ${showRoadAlerts ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>
-                        จุดเตือนน้ำท่วมทางหลวง (DOH)
+                        จุดเตือนน้ำท่วมทางหลวง
                       </span>
                     </span>
                     <span
@@ -2345,4 +2418,6 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
     </div>
   );
 };
+
+export const TelemetryMap = React.memo(TelemetryMapInner);
 

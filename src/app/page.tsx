@@ -27,11 +27,14 @@ import { getAutomatedTelemetryData } from '@/lib/telemetry-service';
 import { MetricBanner } from '@/components/Dashboard/MetricBanner';
 import { ProvinceStatusCard } from '@/components/Dashboard/ProvinceStatusCard';
 import { QuickInsightsPanel } from '@/components/Dashboard/QuickInsightsPanel';
+import { AppFooter } from '@/components/Footer/AppFooter';
 import { InsightsApiResponse } from '@/types/insights';
 import { THAILAND_PROVINCES } from '@/data/thailand-provinces';
 import { PRACHINBURI_DISTRICTS } from '@/data/prachinburi-locations';
 import { CheckCircle2 } from 'lucide-react';
 import { BkkRoadFloodSensor } from '@/types/bkk-road-flood';
+
+const PROVINCE_MAP = new Map(THAILAND_PROVINCES.map((p) => [p.id, p]));
 
 export default function HomePage() {
   const [stations, setStations] = useState<TelemetryStation[]>([]);
@@ -71,6 +74,7 @@ export default function HomePage() {
   const [isWeatherModalOpen, setIsWeatherModalOpen] = useState(false);
   const [isBmaRadarModalOpen, setIsBmaRadarModalOpen] = useState(false);
   const [isToxinMode, setIsToxinMode] = useState(false);
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const clearAllSelections = useCallback(() => {
@@ -316,13 +320,17 @@ export default function HomePage() {
 
       if (filter.severity !== 'all' && sta.severity !== filter.severity) return false;
       if (filter.searchQuery.trim() !== '') {
-        const query = filter.searchQuery.toLowerCase();
+        const query = filter.searchQuery.trim().toLowerCase();
         const matchName = sta.name_th.toLowerCase().includes(query);
         const matchCode = sta.station_code.toLowerCase().includes(query);
         const matchDistrict = sta.district.toLowerCase().includes(query);
         const matchSubdistrict = sta.subdistrict.toLowerCase().includes(query);
         const matchRiver = sta.river_name?.toLowerCase().includes(query) ?? false;
-        const matchProv = (sta.province || '').toLowerCase().includes(query);
+        const provObj = PROVINCE_MAP.get(sta.province || 'prachinburi');
+        const matchProv =
+          (sta.province || '').toLowerCase().includes(query) ||
+          (provObj?.name_th.toLowerCase().includes(query) ?? false) ||
+          (provObj?.name_en.toLowerCase().includes(query) ?? false);
         if (!matchName && !matchCode && !matchDistrict && !matchSubdistrict && !matchRiver && !matchProv) {
           return false;
         }
@@ -364,11 +372,16 @@ export default function HomePage() {
       }
       if (filter.severity !== 'all' && dam.severity !== filter.severity) return false;
       if (filter.searchQuery.trim() !== '') {
-        const query = filter.searchQuery.toLowerCase();
+        const query = filter.searchQuery.trim().toLowerCase();
         const matchName = dam.name_th.toLowerCase().includes(query);
         const matchEn = dam.name_en.toLowerCase().includes(query);
         const matchDist = dam.district.toLowerCase().includes(query);
-        if (!matchName && !matchEn && !matchDist) return false;
+        const provObj = dam.province ? PROVINCE_MAP.get(dam.province) : undefined;
+        const matchProv =
+          (dam.province || '').toLowerCase().includes(query) ||
+          (provObj?.name_th.toLowerCase().includes(query) ?? false) ||
+          (provObj?.name_en.toLowerCase().includes(query) ?? false);
+        if (!matchName && !matchEn && !matchDist && !matchProv) return false;
       }
       return true;
     });
@@ -451,6 +464,52 @@ export default function HomePage() {
     return bmaRoadSensors.filter((s) => s.status === 'warning' || s.status === 'critical').length;
   }, [bmaRoadSensors]);
 
+  // Single-pass summary counts for MobileDashboardBottomSheet
+  const stationSummaryCounts = useMemo(() => {
+    let criticalCount = 0;
+    let warningCount = 0;
+    let totalActiveStations = 0;
+    for (const s of filteredStations) {
+      if (s.data_status !== 'STATIC') {
+        totalActiveStations++;
+        if (s.water_condition !== 'no_bank') {
+          if (s.severity === 'red') criticalCount++;
+          else if (s.severity === 'orange') warningCount++;
+        }
+      }
+    }
+    return { criticalCount, warningCount, totalActiveStations };
+  }, [filteredStations]);
+
+  // Stable callbacks so React.memo(TelemetryMap) skips re-renders on unrelated UI changes
+  const handleSelectStation = useCallback((s: TelemetryStation | null) => {
+    clearAllSelections();
+    setSelectedStation(s);
+  }, [clearAllSelections]);
+
+  const handleSelectHighwayAlert = useCallback((h: HighwayDisasterAlert | null) => {
+    clearAllSelections();
+    setSelectedHighwayAlert(h);
+  }, [clearAllSelections]);
+
+  const handleSelectDam = useCallback((d: DamReservoirInfo | null) => {
+    clearAllSelections();
+    setSelectedDam(d);
+  }, [clearAllSelections]);
+
+  const handleSelectFlashFlood = useCallback((f: FlashFloodAlert | null) => {
+    clearAllSelections();
+    setSelectedFlashFlood(f);
+  }, [clearAllSelections]);
+
+  const handleSelectShelter = useCallback((s: EvacuationShelter | null) => {
+    clearAllSelections();
+    setSelectedShelter(s);
+  }, [clearAllSelections]);
+
+  const handleOpenWeatherModal = useCallback(() => setIsWeatherModalOpen(true), []);
+  const handleOpenToxinMode = useCallback(() => setIsToxinMode(true), []);
+
   if (isToxinMode) {
     return <DynamicToxinContaminationMap onClose={() => setIsToxinMode(false)} />;
   }
@@ -493,6 +552,7 @@ export default function HomePage() {
             thaiWaterStatus={coverage?.providers?.thaiwater}
             availableDistricts={availableDistricts}
             variant="docked"
+            onExpandedChange={setIsFilterPanelOpen}
             tideAlert={
               SHOW_STATIC_TIDE_ALERT && highTide
                 ? {
@@ -580,9 +640,9 @@ export default function HomePage() {
             sheetState={mobileSheetState}
             onSheetStateChange={setMobileSheetState}
             activeProvinceName={activeProvince === 'all' ? 'ทั่วประเทศ (77 จว.)' : (THAILAND_PROVINCES.find((p) => p.id === activeProvince)?.name_th || 'กรุงเทพมหานคร')}
-            criticalCount={filteredStations.filter((s) => s.severity === 'red' && s.water_condition !== 'no_bank' && s.data_status !== 'STATIC').length}
-            warningCount={filteredStations.filter((s) => s.severity === 'orange' && s.water_condition !== 'no_bank' && s.data_status !== 'STATIC').length}
-            totalActiveStations={filteredStations.filter((s) => s.data_status !== 'STATIC').length}
+            criticalCount={stationSummaryCounts.criticalCount}
+            warningCount={stationSummaryCounts.warningCount}
+            totalActiveStations={stationSummaryCounts.totalActiveStations}
             highTideMorningPeak={SHOW_STATIC_TIDE_ALERT && highTide ? highTide.morning_peak_m_msl : null}
             highTideTime={SHOW_STATIC_TIDE_ALERT && highTide ? highTide.morning_peak_time : null}
             onOpenHighTide={() => {
@@ -611,6 +671,7 @@ export default function HomePage() {
                 selectedProvince={activeProvince}
                 report={activeProvinceStatusReport}
                 coverage={coverage ?? undefined}
+                totalStations={filteredStations.length + (activeProvince === 'bangkok' ? filteredBmaRoadSensors.length : 0)}
               />
 
               {/* Metrics Summary Banner */}
@@ -657,30 +718,17 @@ export default function HomePage() {
                 selectedDam={selectedDam}
                 selectedFlashFlood={selectedFlashFlood}
                 selectedShelter={selectedShelter}
-                onSelectStation={(s) => {
-                  clearAllSelections();
-                  setSelectedStation(s);
-                }}
-                onSelectHighwayAlert={(h) => {
-                  clearAllSelections();
-                  setSelectedHighwayAlert(h);
-                }}
-                onSelectDam={(d) => {
-                  clearAllSelections();
-                  setSelectedDam(d);
-                }}
-                onSelectFlashFlood={(f) => {
-                  clearAllSelections();
-                  setSelectedFlashFlood(f);
-                }}
-                onSelectShelter={(s) => {
-                  clearAllSelections();
-                  setSelectedShelter(s);
-                }}
+                onSelectStation={handleSelectStation}
+                onSelectHighwayAlert={handleSelectHighwayAlert}
+                onSelectDam={handleSelectDam}
+                onSelectFlashFlood={handleSelectFlashFlood}
+                onSelectShelter={handleSelectShelter}
                 selectedDistrict={filter.district}
                 selectedProvince={activeProvince}
-                onOpenWeatherModal={() => setIsWeatherModalOpen(true)}
-                onOpenToxinMode={() => setIsToxinMode(true)}
+                searchQuery={filter.searchQuery}
+                isFilterPanelOpen={isFilterPanelOpen}
+                onOpenWeatherModal={handleOpenWeatherModal}
+                onOpenToxinMode={handleOpenToxinMode}
                 isBottomSheetExpanded={mobileSheetState === 'expanded'}
               />
             </div>
@@ -711,6 +759,7 @@ export default function HomePage() {
             }}
             onGoToMap={() => setCurrentView('map')}
           />
+          <AppFooter />
         </main>
       ) : (
         /* List View: Clean Natural Scrolling */
@@ -763,6 +812,7 @@ export default function HomePage() {
               selectedProvince={activeProvince}
               report={activeProvinceStatusReport}
               coverage={coverage ?? undefined}
+              totalStations={filteredStations.length + (activeProvince === 'bangkok' ? filteredBmaRoadSensors.length : 0)}
             />
 
             {/* Filter Bar (Mobile only, desktop uses docked Command Center Bar) */}
@@ -829,6 +879,7 @@ export default function HomePage() {
               }}
             />
           </div>
+          <AppFooter />
         </main>
       )}
 

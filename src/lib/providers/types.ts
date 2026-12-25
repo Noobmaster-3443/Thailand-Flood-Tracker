@@ -73,5 +73,13 @@ export interface NationwideCoverageSummary {
     shelters: DataStatus;
     bma: DataStatus;
   };
+  providerObservedAt?: {
+    thaiwater?: string | null;
+    rid?: string | null;
+    bma?: string | null;
+    doh?: string | null;
+    navyTide?: string | null;
+    tmd?: string | null;
+  };
   lastCheckedAt: string;
 }

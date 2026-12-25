@@ -73,6 +73,26 @@ button, input, select, textarea {
   z-index: 10;
   font-family: inherit;
   outline: none !important;
+  background: #eef2f6 !important;
+}
+
+/* Keep popups strictly above markers & cluster bubbles (below app drawers/navbar z>=950) */
+.leaflet-marker-pane {
+  z-index: 600;
+}
+
+.leaflet-tooltip-pane {
+  z-index: 650;
+}
+
+.leaflet-popup-pane {
+  z-index: 750 !important;
+}
+
+/* Reduce subpixel white hairline seams between raster tiles without blurring text */
+.leaflet-tile-container img.leaflet-tile {
+  outline: 1px solid transparent;
+  image-rendering: auto;
 }
 
 /* Remove default browser focus outline (black box) on Leaflet SVG paths */

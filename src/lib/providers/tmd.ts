@@ -5,6 +5,7 @@
  */
 
 import { DataResult, DataStatus } from './types';
+import { evaluateDataFreshness, TELEMETRY_STALE_MS } from '@/lib/format/bangkok-time';
 
 export interface TmdWarningAlert {
   id: string;
@@ -70,13 +71,16 @@ export async function fetchTmdWarnings(timeoutMs: number = 6000): Promise<DataRe
         sourceUrl: 'https://www.tmd.go.th/warning-and-events',
       }));
 
+    const observedAt = normalized[0]?.issueDate || headerDate;
+    const tmdFreshness = evaluateDataFreshness(observedAt, TELEMETRY_STALE_MS);
+
     return {
       data: normalized,
       source: 'กรมอุตุนิยมวิทยา (TMD ประกาศเตือนภัยสภาพอากาศ)',
       sourceAgency: 'TMD',
-      status: 'LIVE',
+      status: tmdFreshness.status,
       fetchedAt,
-      observedAt: normalized[0]?.issueDate || headerDate,
+      observedAt,
     };
   } catch (err: any) {
     clearTimeout(timer);
@@ -90,11 +94,12 @@ export async function fetchTmdWarnings(timeoutMs: number = 6000): Promise<DataRe
       if (todayRes.ok) {
         const todayJson = await todayRes.json();
         const observedAt = todayJson?.Header?.LastBuildDate || fetchedAt;
+        const todayFreshness = evaluateDataFreshness(observedAt, TELEMETRY_STALE_MS);
         return {
           data: [],
           source: 'กรมอุตุนิยมวิทยา (TMD รายงานสภาพอากาศประจำวัน)',
           sourceAgency: 'TMD',
-          status: 'LIVE',
+          status: todayFreshness.status,
           fetchedAt,
           observedAt,
         };

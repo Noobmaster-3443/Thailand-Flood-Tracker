@@ -6,6 +6,7 @@
 
 import { DamReservoirInfo, SeverityLevel } from '@/types/telemetry';
 import { DataResult, DataStatus } from './types';
+import { evaluateDataFreshness, DAM_DAILY_STALE_MS } from '@/lib/format/bangkok-time';
 
 const RID_PUBLIC_DAM_URL = 'https://app.rid.go.th/reservoir/api/dam/public';
 
@@ -108,6 +109,7 @@ export async function fetchRidDams(timeoutMs: number = 8000): Promise<DataResult
 
     const json = await res.json();
     const observedDate = json?.date || fetchedAt.slice(0, 10);
+    const damFreshness = evaluateDataFreshness(observedDate, DAM_DAILY_STALE_MS, DAM_DAILY_STALE_MS);
     const regions: any[] = json?.data || [];
 
     const damsList: DamReservoirInfo[] = [];
@@ -159,7 +161,7 @@ export async function fetchRidDams(timeoutMs: number = 8000): Promise<DataResult
           observed_at: observedDate,
           agency: dm.owner || 'กรมชลประทาน (RID)',
           source_url: 'https://app.rid.go.th/reservoir',
-          data_status: 'LIVE' as DataStatus,
+          data_status: damFreshness.status as DataStatus,
         });
       });
     });
@@ -168,7 +170,7 @@ export async function fetchRidDams(timeoutMs: number = 8000): Promise<DataResult
       data: damsList,
       source: 'กรมชลประทาน (ศูนย์ปฏิบัติการน้ำอัจฉริยะ SWOC / RID)',
       sourceAgency: 'RID',
-      status: 'LIVE',
+      status: damFreshness.status,
       fetchedAt,
       observedAt: observedDate,
     };
