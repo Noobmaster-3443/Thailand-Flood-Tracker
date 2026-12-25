@@ -242,10 +242,12 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
               className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${
                 storm?.status === 'LIVE'
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : storm?.status === 'STALE'
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
                   : 'bg-slate-100 text-slate-500 border-slate-200'
               }`}
             >
-              {storm?.status === 'LIVE' ? 'LIVE' : '—'}
+              {storm?.status === 'LIVE' ? 'ข้อมูลสด' : storm?.status === 'STALE' ? 'ข้อมูลล่าช้า' : '—'}
             </span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-1.5">
@@ -275,10 +277,12 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
               className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${
                 rain3d?.status === 'LIVE'
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : rain3d?.status === 'STALE'
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
                   : 'bg-slate-100 text-slate-500 border-slate-200'
               }`}
             >
-              {rain3d?.status === 'LIVE' ? 'LIVE' : '—'}
+              {rain3d?.status === 'LIVE' ? 'ข้อมูลสด' : rain3d?.status === 'STALE' ? 'ข้อมูลล่าช้า' : '—'}
             </span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-1">
@@ -318,7 +322,7 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
                   : 'bg-slate-100 text-slate-500 border-slate-200'
               }`}
             >
-              {air?.status === 'STALE' ? 'STALE' : air?.isFallback ? 'สำรอง' : air?.status === 'LIVE' ? 'LIVE' : '—'}
+              {air?.status === 'STALE' ? 'ข้อมูลล่าช้า' : air?.isFallback ? 'สำรอง' : air?.status === 'LIVE' ? 'ข้อมูลสด' : '—'}
             </span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-1.5 flex-wrap">
@@ -803,7 +807,7 @@ export const QuickInsightsPanel: React.FC<QuickInsightsPanelProps> = ({
               {drought.lowDams.slice(0, 3).map((d) => (
                 <div key={d.id} className="flex items-center justify-between text-xs bg-slate-50/80 px-2.5 py-1.5 rounded-lg">
                   <span className="font-medium text-slate-800 truncate">
-                    เขื่อน{d.nameTh} <span className="text-[10px] text-slate-400">({d.provinceTh})</span>
+                    {d.nameTh.startsWith('เขื่อน') ? d.nameTh : `เขื่อน${d.nameTh}`} <span className="text-[10px] text-slate-400">({d.provinceTh})</span>
                   </span>
                   <span
                     className={`font-bold flex-shrink-0 ${

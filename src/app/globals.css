@@ -76,7 +76,11 @@ button, input, select, textarea {
   background: #eef2f6 !important;
 }
 
-/* Keep popups strictly above markers & cluster bubbles (below app drawers/navbar z>=950) */
+/* Keep dam dots strictly behind station clusters & markers, and popups strictly above */
+.leaflet-dams-pane {
+  z-index: 550 !important;
+}
+
 .leaflet-marker-pane {
   z-index: 600;
 }

@@ -144,6 +144,7 @@ export const ApiStatusMenu: React.FC<ApiStatusMenuProps> = ({
       scope: 'การแจ้งเตือนภัยสภาพอากาศ & ฝนตกหนัก',
       status: providers?.tmd ?? 'UNAVAILABLE',
       observedAt: observedMap?.tmd,
+      isOverThreshold: isTimestampOverAge(observedMap?.tmd, TELEMETRY_VERY_STALE_MS),
       url: 'https://www.tmd.go.th',
       icon: CloudRain,
     },
@@ -275,7 +276,7 @@ export const ApiStatusMenu: React.FC<ApiStatusMenuProps> = ({
             title="กดเพื่อตรวจวัดสัญญาณชีพ API ใหม่ทันที"
           >
             <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin text-blue-600' : ''}`} />
-            <span className="text-[11px]">{isRefreshing ? 'กำลังซิงค์...' : 'Sync Now'}</span>
+            <span className="text-[11px]">{isRefreshing ? 'กำลังรีเฟรช...' : 'รีเฟรชข้อมูล'}</span>
           </button>
         )}
       </div>
