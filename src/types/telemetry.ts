@@ -24,10 +24,15 @@ export interface TelemetryStation {
   
   // Water Level Metrics
   water_level_m_msl?: number;      // ระดับน้ำ ม.(รทก.)
+  previous_water_level_m_msl?: number; // ระดับน้ำรอบก่อนหน้า ม.(รทก.)
   bank_level_m_msl?: number;       // ระดับตลิ่ง ม.(รทก.)
   ground_level_m_msl?: number;     // ระดับดินเดิม
   capacity_percentage?: number;    // % ความจุลำน้ำ
   diff_from_bank?: number;         // ต่ำกว่าหรือสูงกว่าตลิ่ง (เมตร)
+  water_condition?: 'overflow' | 'high' | 'normal' | 'low' | 'critical_low';
+  trend?: 'rising' | 'falling' | 'stable';
+  trend_delta_m?: number;          // ส่วนต่างเทียบกับรอบก่อนหน้า (เมตร)
+  datum_note?: string;             // หมายเหตุฐานอ้างอิงเฉพาะจุด หรือค่าที่ควรตรวจสอบ
   
   // Rain Metrics (mm)
   rain_24h_mm?: number;

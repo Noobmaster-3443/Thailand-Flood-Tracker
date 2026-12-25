@@ -11,28 +11,68 @@ import { findProvinceByCode, findProvinceByName, findClosestProvince } from '@/d
 const THAIWATER_WATERLEVEL_URL = 'https://api-v3.thaiwater.net/api/v1/thaiwater30/public/waterlevel_load';
 const THAIWATER_RAIN_URL = 'https://api-v3.thaiwater.net/api/v1/thaiwater30/public/rain_24h';
 
-function determineSeverity(level?: number, diffText?: string, storagePercent?: number): { severity: SeverityLevel; label: string } {
+type WaterCondition = 'overflow' | 'high' | 'normal' | 'low' | 'critical_low';
+
+function determineSeverity(
+  level?: number,
+  diffText?: string,
+  storagePercent?: number
+): { severity: SeverityLevel; label: string; condition: WaterCondition } {
   // 1. Explicit overflow text or storage >= 100% or Level 5 (ThaiWater: น้ำล้นตลิ่ง >100%)
   if ((diffText && diffText.includes('ล้นตลิ่ง')) || level === 5 || (storagePercent !== undefined && storagePercent >= 100)) {
-    return { severity: 'red', label: 'วิกฤต (ล้นตลิ่ง)' };
+    return { severity: 'red', label: 'ล้นตลิ่ง', condition: 'overflow' };
   }
   // 2. High water / nearing bank: Level 4 (ThaiWater: น้ำมาก >70%) or storage >= 85%
   if (level === 4 || (storagePercent !== undefined && storagePercent >= 85)) {
-    return { severity: 'orange', label: 'เฝ้าระวังสูง (น้ำมาก)' };
+    return { severity: 'orange', label: 'น้ำมาก (เฝ้าระวัง)', condition: 'high' };
   }
   // 3. Moderate water / normal seasonal: Level 3 (ThaiWater: น้ำปกติ >30%)
   if (level === 3) {
-    return { severity: 'green', label: 'ระดับน้ำปกติ' };
+    return { severity: 'green', label: 'ระดับน้ำปกติ', condition: 'normal' };
   }
   // 4. Low water: Level 2 (ThaiWater: น้ำน้อย >10%)
   if (level === 2) {
-    return { severity: 'yellow', label: 'ระดับน้ำน้อย' };
+    return { severity: 'yellow', label: 'น้ำน้อย', condition: 'low' };
   }
   // 5. Critical low: Level 1 (ThaiWater: น้ำน้อยวิกฤติ <=10%)
   if (level === 1) {
-    return { severity: 'yellow', label: 'น้ำน้อยวิกฤติ' };
+    return { severity: 'yellow', label: 'น้ำน้อยวิกฤติ', condition: 'critical_low' };
   }
-  return { severity: 'green', label: 'ระดับน้ำปกติ' };
+  return { severity: 'green', label: 'ระดับน้ำปกติ', condition: 'normal' };
+}
+
+function toFiniteNumber(val: unknown): number | undefined {
+  if (val === null || val === undefined || val === '') return undefined;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : undefined;
+}
+
+function computeWaterTrend(
+  current?: number,
+  previous?: number
+): { trend?: 'rising' | 'falling' | 'stable'; deltaM?: number } {
+  if (current === undefined || previous === undefined) return {};
+  const delta = Math.round((current - previous) * 100) / 100;
+  if (Math.abs(delta) < 0.01) return { trend: 'stable', deltaM: 0 };
+  return { trend: delta > 0 ? 'rising' : 'falling', deltaM: delta };
+}
+
+function buildDatumNote(
+  provinceId: string,
+  waterLevelMsl?: number,
+  bankLevelMsl?: number,
+  groundLevelMsl?: number
+): string | undefined {
+  if (waterLevelMsl !== undefined && groundLevelMsl !== undefined && waterLevelMsl < groundLevelMsl - 1.5) {
+    return 'ค่าที่วัดได้ต่ำกว่าระดับท้องน้ำอ้างอิงมาก อาจเกิดจากเซ็นเซอร์หรือฐานอ้างอิงเฉพาะจุด';
+  }
+  if (waterLevelMsl !== undefined && bankLevelMsl !== undefined && waterLevelMsl > bankLevelMsl + 10) {
+    return 'ค่าที่วัดได้สูงกว่าระดับตลิ่งอ้างอิงมาก ควรตรวจสอบกับหน่วยงานเจ้าของสถานี';
+  }
+  if (provinceId === 'bangkok' && ((bankLevelMsl !== undefined && bankLevelMsl >= 15) || (groundLevelMsl !== undefined && groundLevelMsl < -4))) {
+    return 'สถานีนี้ใช้ฐานระดับอ้างอิงเฉพาะจุด แนะนำดูค่าระยะห่างจากตลิ่งและ % ความจุแทนเลข ม.รทก.';
+  }
+  return undefined;
 }
 
 function determineRainSeverity(rain24h?: number): { severity: SeverityLevel; label: string } {
@@ -110,29 +150,30 @@ export async function fetchThaiWaterWaterLevels(timeoutMs: number = 8000): Promi
         const matchedProv = provByCode || provByName || findClosestProvince(lat, lng);
         const provinceId = matchedProv.id;
 
-        const waterLevelMsl = item.waterlevel_msl !== null && item.waterlevel_msl !== undefined 
-          ? Number(item.waterlevel_msl) 
-          : undefined;
-        
-        const storagePercent = item.storage_percent !== null && item.storage_percent !== undefined
-          ? Number(item.storage_percent)
-          : undefined;
+        const waterLevelMsl = toFiniteNumber(item.waterlevel_msl);
+        const previousWaterLevelMsl = toFiniteNumber(item.waterlevel_msl_previous);
+        const bankLevelMsl = toFiniteNumber(item.station?.min_bank) ?? toFiniteNumber(item.station?.left_bank);
+        const groundLevelMsl = toFiniteNumber(item.station?.ground_level);
+        const storagePercent = toFiniteNumber(item.storage_percent);
 
         // Parse diff_wl_bank with correct sign:
         // When diff_wl_bank_text contains 'ล้นตลิ่ง', water level is above bank (+).
         // When it contains 'ต่ำกว่าตลิ่ง', water level is below bank (-).
         let diffFromBank: number | undefined = undefined;
-        if (item.diff_wl_bank !== null && item.diff_wl_bank !== undefined) {
-          const rawDiff = Math.abs(Number(item.diff_wl_bank));
-          const isOverflow = item.diff_wl_bank_text && item.diff_wl_bank_text.includes('ล้นตลิ่ง');
+        const rawDiffNum = toFiniteNumber(item.diff_wl_bank);
+        if (rawDiffNum !== undefined) {
+          const rawDiff = Math.abs(rawDiffNum);
+          const isOverflow = Boolean(item.diff_wl_bank_text && item.diff_wl_bank_text.includes('ล้นตลิ่ง'));
           diffFromBank = isOverflow ? rawDiff : -rawDiff;
         }
 
-        const { severity, label } = determineSeverity(
+        const { severity, label, condition } = determineSeverity(
           item.situation_level,
           item.diff_wl_bank_text,
           storagePercent
         );
+        const { trend, deltaM } = computeWaterTrend(waterLevelMsl, previousWaterLevelMsl);
+        const datumNote = buildDatumNote(provinceId, waterLevelMsl, bankLevelMsl, groundLevelMsl);
 
         const observedAt = item.waterlevel_datetime || fetchedAt;
         if (!latestObservedAt || observedAt > latestObservedAt) {
@@ -141,15 +182,27 @@ export async function fetchThaiWaterWaterLevels(timeoutMs: number = 8000): Promi
 
         const agencyName = item.agency?.agency_name?.th || 'กรมชลประทาน / สสน.';
         const agencyCode = item.agency?.agency_shortname?.en || item.agency?.agency_shortname?.th || 'HII';
+        const riverName = String(item.river_name || '').trim() || item.basin?.basin_name?.th || '';
 
-        let statusText = `ระดับน้ำ ${waterLevelMsl !== undefined ? `${waterLevelMsl.toFixed(2)} ม.รทก.` : 'ปกติ'}`;
-        if (item.diff_wl_bank_text && diffFromBank !== undefined) {
+        const statusParts: string[] = [];
+        if (waterLevelMsl !== undefined) {
+          statusParts.push(`ระดับน้ำ ${waterLevelMsl.toFixed(2)} ม.รทก.`);
+        }
+        if (diffFromBank !== undefined) {
           const clearanceLabel = diffFromBank > 0 ? 'ล้นตลิ่ง' : 'ต่ำกว่าตลิ่ง';
-          statusText += ` (${clearanceLabel} ${Math.abs(diffFromBank).toFixed(2)} ม.)`;
+          statusParts.push(`${clearanceLabel} ${Math.abs(diffFromBank).toFixed(2)} ม.`);
         }
         if (storagePercent !== undefined) {
-          statusText += ` ความจุลำน้ำ ${storagePercent.toFixed(0)}%`;
+          statusParts.push(`ความจุลำน้ำ ${storagePercent.toFixed(0)}%`);
         }
+        if (trend === 'rising' && deltaM !== undefined) {
+          statusParts.push(`เพิ่มขึ้น ${Math.round(Math.abs(deltaM) * 100)} ซม.`);
+        } else if (trend === 'falling' && deltaM !== undefined) {
+          statusParts.push(`ลดลง ${Math.round(Math.abs(deltaM) * 100)} ซม.`);
+        } else if (trend === 'stable') {
+          statusParts.push('ทรงตัว');
+        }
+        const statusText = statusParts.length > 0 ? statusParts.join(' • ') : 'ระดับน้ำปกติ';
 
         return {
           id: `tw-wl-${item.station?.id || item.id}`,
@@ -157,7 +210,7 @@ export async function fetchThaiWaterWaterLevels(timeoutMs: number = 8000): Promi
           name_th: item.station?.tele_station_name?.th || `สถานีวัดน้ำท่า ${matchedProv.name_th}`,
           name_en: item.station?.tele_station_name?.en || item.station?.tele_station_name?.th,
           basin_name: item.basin?.basin_name?.th || 'ลุ่มน้ำหลัก',
-          river_name: item.basin?.basin_name?.th || '',
+          river_name: riverName,
           province: provinceId,
           district: item.geocode?.amphoe_name?.th || 'เมือง',
           subdistrict: item.geocode?.tumbon_name?.th || '',
@@ -165,10 +218,15 @@ export async function fetchThaiWaterWaterLevels(timeoutMs: number = 8000): Promi
           longitude: lng,
           station_type: 'water_level',
           water_level_m_msl: waterLevelMsl,
-          bank_level_m_msl: Number(item.station?.min_bank || item.station?.left_bank) || undefined,
-          ground_level_m_msl: Number(item.station?.ground_level) || undefined,
+          previous_water_level_m_msl: previousWaterLevelMsl,
+          bank_level_m_msl: bankLevelMsl,
+          ground_level_m_msl: groundLevelMsl,
           capacity_percentage: storagePercent,
           diff_from_bank: diffFromBank,
+          water_condition: condition,
+          trend,
+          trend_delta_m: deltaM,
+          datum_note: datumNote,
           severity,
           severity_label: label,
           status_text: statusText,
