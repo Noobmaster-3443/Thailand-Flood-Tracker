@@ -59,8 +59,8 @@ export const TelemetryNavbar: React.FC<TelemetryNavbarProps> = ({
   const isAllStatic = stations.length > 0 && staticStations.length === stations.length;
   const hasLive = liveStations.length > 0;
 
-  const criticalCount = liveStations.filter((s) => s.severity === 'red').length;
-  const warningCount = liveStations.filter((s) => s.severity === 'orange').length;
+  const criticalCount = liveStations.filter((s) => s.severity === 'red' && s.water_condition !== 'no_bank').length;
+  const warningCount = liveStations.filter((s) => s.severity === 'orange' && s.water_condition !== 'no_bank').length;
   const impassableRoads = highwayAlerts.filter((h) => !h.passable).length;
 
   const currentProvinceObj = THAILAND_PROVINCES.find((p) => p.id === selectedProvince);

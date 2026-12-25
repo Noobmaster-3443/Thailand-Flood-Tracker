@@ -98,7 +98,10 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
 
   // 1. Render Telemetry Station details
   if (station) {
-    const cfg = severityConfig[station.severity] || severityConfig.yellow;
+    const isNoBank = station.water_condition === 'no_bank';
+    const cfg = isNoBank
+      ? { label: 'ไม่มีเกณฑ์ตลิ่ง', bg: 'bg-slate-500', text: 'text-slate-700', border: 'border-slate-200' }
+      : severityConfig[station.severity] || severityConfig.yellow;
     const isWater = station.station_type === 'water_level';
 
     return (
@@ -245,7 +248,10 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
                     )}
                   </span>
                   <span className="text-[10px] text-slate-400 mt-0.5 block tabular-nums">
-                    ระดับน้ำ {station.water_level_m_msl ?? '-'} ม.รทก. (ตลิ่ง {station.bank_level_m_msl ?? '-'} ม.)
+                    ระดับน้ำ {station.water_level_m_msl ?? '-'} ม.รทก.{' '}
+                    {isNoBank || !station.bank_level_m_msl || station.bank_level_m_msl <= 0
+                      ? '(ไม่มีข้อมูลตลิ่ง)'
+                      : `(ตลิ่ง ${station.bank_level_m_msl} ม.)`}
                   </span>
                 </div>
 

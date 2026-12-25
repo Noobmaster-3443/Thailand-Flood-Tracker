@@ -472,7 +472,9 @@ export const TelemetryStationFeedList: React.FC<TelemetryStationFeedListProps> =
                           <div className="bg-slate-50 p-2 rounded-xl border border-slate-100">
                             <span className="text-[11px] text-slate-400 block">ระดับตลิ่ง</span>
                             <span className="font-black text-slate-800 text-sm">
-                              {sta.bank_level_m_msl ?? '-'} <span className="text-[10px] font-normal">ม.</span>
+                              {sta.water_condition === 'no_bank' || !sta.bank_level_m_msl || sta.bank_level_m_msl <= 0
+                                ? <span className="text-xs font-semibold text-slate-500">ไม่มีข้อมูลตลิ่ง</span>
+                                : <>{sta.bank_level_m_msl} <span className="text-[10px] font-normal">ม.</span></>}
                             </span>
                           </div>
                           <div className="bg-slate-50 p-2 rounded-xl border border-slate-100 hidden sm:block">

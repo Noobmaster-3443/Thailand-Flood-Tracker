@@ -434,8 +434,8 @@ export default function HomePage() {
       (s) => s.station_type === 'water_level' && (s.river_name?.includes('เจ้าพระยา') || s.basin_name?.includes('เจ้าพระยา'))
     );
     const highestAlert =
-      chaoPhrayaStations.find((s) => s.severity === 'red') ||
-      chaoPhrayaStations.find((s) => s.severity === 'orange');
+      chaoPhrayaStations.find((s) => s.severity === 'red' && s.water_condition !== 'no_bank') ||
+      chaoPhrayaStations.find((s) => s.severity === 'orange' && s.water_condition !== 'no_bank');
     if (highestAlert) return highestAlert;
 
     return (
@@ -580,8 +580,8 @@ export default function HomePage() {
             sheetState={mobileSheetState}
             onSheetStateChange={setMobileSheetState}
             activeProvinceName={activeProvince === 'all' ? 'ทั่วประเทศ (77 จว.)' : (THAILAND_PROVINCES.find((p) => p.id === activeProvince)?.name_th || 'กรุงเทพมหานคร')}
-            criticalCount={filteredStations.filter((s) => s.severity === 'red' && s.data_status !== 'STATIC').length}
-            warningCount={filteredStations.filter((s) => s.severity === 'orange' && s.data_status !== 'STATIC').length}
+            criticalCount={filteredStations.filter((s) => s.severity === 'red' && s.water_condition !== 'no_bank' && s.data_status !== 'STATIC').length}
+            warningCount={filteredStations.filter((s) => s.severity === 'orange' && s.water_condition !== 'no_bank' && s.data_status !== 'STATIC').length}
             totalActiveStations={filteredStations.filter((s) => s.data_status !== 'STATIC').length}
             highTideMorningPeak={SHOW_STATIC_TIDE_ALERT && highTide ? highTide.morning_peak_m_msl : null}
             highTideTime={SHOW_STATIC_TIDE_ALERT && highTide ? highTide.morning_peak_time : null}
