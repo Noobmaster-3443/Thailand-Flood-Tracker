@@ -1236,19 +1236,54 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
 
     if (!showDams) return;
 
+    const formatThaiDamDate = (raw?: string): string => {
+      if (!raw) return 'ไม่ระบุวันที่';
+      const datePart = raw.slice(0, 10);
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
+      if (match) {
+        const y = Number(match[1]);
+        const m = Number(match[2]) - 1;
+        const d = Number(match[3]);
+        const localDate = new Date(y, m, d);
+        return localDate.toLocaleDateString('th-TH', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        });
+      }
+      const parsed = new Date(raw);
+      return Number.isNaN(parsed.getTime())
+        ? raw
+        : parsed.toLocaleDateString('th-TH', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          });
+    };
+
+    const damStatusTint: Record<SeverityLevel, { bg: string; border: string; text: string; bar: string; dot: string; badgeBg: string; shortLabel: string }> = {
+      red: { bg: '#fef2f2', border: '#fecaca', text: '#991b1b', bar: '#dc2626', dot: '#ef4444', badgeBg: '#fee2e2', shortLabel: 'ล้นความจุ' },
+      orange: { bg: '#fff7ed', border: '#fed7aa', text: '#9a3412', bar: '#f97316', dot: '#f97316', badgeBg: '#ffedd5', shortLabel: 'น้ำมาก' },
+      yellow: { bg: '#fefce8', border: '#fef08a', text: '#854d0e', bar: '#eab308', dot: '#eab308', badgeBg: '#fef9c3', shortLabel: 'เฝ้าระวัง' },
+      green: { bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46', bar: '#10b981', dot: '#10b981', badgeBg: '#d1fae5', shortLabel: 'ปกติ' },
+    };
+
     dams.forEach((dam) => {
       const isSelected = selectedDam?.id === dam.id;
+      const tint = damStatusTint[dam.severity] || damStatusTint.green;
+      const shortName = dam.name_th.includes('นฤบดินทร') ? 'เขื่อนห้วยโสมง' : dam.name_th;
+      const markerBorderColor = dam.severity === 'red' ? '#fca5a5' : dam.severity === 'orange' ? '#fdba74' : dam.severity === 'yellow' ? '#fde047' : 'rgba(34, 211, 238, 0.45)';
       const markerHtml = `
         <div class="relative flex flex-col items-center cursor-pointer group transition-transform ${isSelected ? 'scale-115 z-50' : 'hover:scale-105'}">
-          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-900/95 text-white shadow-xl backdrop-blur-md border border-cyan-400/40">
-            <div class="w-4 h-4 rounded-full bg-cyan-500 flex items-center justify-center flex-shrink-0">
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-950/95 text-white shadow-xl backdrop-blur-md border" style="border-color: ${markerBorderColor};">
+            <div class="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style="background-color: ${tint.dot};">
               <svg class="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5"/></svg>
             </div>
-            <span class="text-[11px] font-bold text-white tracking-wide leading-none whitespace-nowrap">
-              ${dam.name_th.includes('นฤบดินทร') ? 'เขื่อนห้วยโสมง' : dam.name_th} (${dam.capacity_percentage}%)
+            <span class="text-[11px] font-bold text-white tracking-wide leading-none whitespace-nowrap tabular-nums">
+              ${shortName} (${dam.capacity_percentage}%)
             </span>
           </div>
-          <div class="w-2 h-2 -mt-1 rotate-45 bg-cyan-900/95 border-r border-b border-cyan-400/40"></div>
+          <div class="w-2 h-2 -mt-1 rotate-45 bg-cyan-950/95 border-r border-b" style="border-color: ${markerBorderColor};"></div>
         </div>
       `;
 
@@ -1263,30 +1298,86 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
         icon: customIcon,
       });
 
+      const pct = Number.isFinite(dam.capacity_percentage) ? dam.capacity_percentage : 0;
+      const barWidth = Math.min(Math.max(pct, 0), 100);
+      const remainingMcm = dam.capacity_storage_mcm - dam.current_storage_mcm;
+      const remainingText =
+        remainingMcm >= 0
+          ? `เหลือรับได้ ${remainingMcm.toLocaleString('th-TH', { maximumFractionDigits: 2 })} ล้าน ลบ.ม.`
+          : `เกินความจุ ${Math.abs(remainingMcm).toLocaleString('th-TH', { maximumFractionDigits: 2 })} ล้าน ลบ.ม.`;
+
+      const netFlow = Math.round((dam.inflow_mcm_day - dam.outflow_mcm_day) * 100) / 100;
+      const netBadgeHtml =
+        netFlow > 0.01
+          ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-orange-700 bg-orange-100/80 px-1.5 py-0.5 rounded-md tabular-nums">↗ +${netFlow.toFixed(2)}/วัน</span>`
+          : netFlow < -0.01
+          ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-sky-700 bg-sky-100/80 px-1.5 py-0.5 rounded-md tabular-nums">↘ ${netFlow.toFixed(2)}/วัน</span>`
+          : `<span class="inline-flex items-center gap-0.5 text-[10px] font-medium text-slate-600 bg-white/80 px-1.5 py-0.5 rounded-md border border-slate-200/70">→ ทรงตัว</span>`;
+
+      const dataStatusBadge =
+        dam.data_status === 'STALE'
+          ? { label: 'ข้อมูลช้า', cls: 'bg-amber-50 text-amber-800 border-amber-200' }
+          : dam.data_status === 'STATIC'
+          ? { label: 'ข้อมูลคงที่', cls: 'bg-sky-50 text-sky-800 border-sky-200' }
+          : { label: 'สด', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+
       const popupHtml = `
-        <div class="p-1 font-sans min-w-[240px] text-slate-800 select-text">
-          <div class="font-bold text-sm text-slate-900 leading-snug">${dam.name_th}</div>
-          <div class="text-xs text-cyan-800 font-bold mt-1">ความจุน้ำ: ${dam.capacity_percentage}% (${dam.current_storage_mcm} ล้าน ลบ.ม.)</div>
-          <div class="text-xs text-slate-600 mt-0.5">ระบายน้ำ: <b>${dam.outflow_mcm_day}</b> ล้าน ลบ.ม./วัน</div>
-          <div class="text-[11px] text-cyan-700 mt-2 font-medium flex items-center justify-between border-t border-slate-100 pt-1.5">
-            <span>${dam.agency}</span>
-            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold ${
-              dam.data_status === 'LIVE' ? 'bg-emerald-100 text-emerald-800' :
-              dam.data_status === 'STALE' ? 'bg-amber-100 text-amber-800' :
-              'bg-sky-100 text-sky-800'
-            }">${dam.data_status || 'LIVE'}</span>
+        <div class="p-0.5 font-sans w-[236px] sm:w-[256px] text-slate-800 select-text">
+          <div class="flex items-center gap-1.5 mb-1">
+            <span class="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style="background-color: ${tint.dot};">
+              <svg class="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5"/></svg>
+            </span>
+            <span class="text-[10.5px] font-semibold text-slate-500">เขื่อน &amp; อ่างเก็บน้ำ</span>
           </div>
-          ${dam.observed_at ? `<div class="text-[10px] text-slate-400 mt-0.5">รายงาน: ${dam.observed_at.slice(0, 10)} (RID Official)</div>` : ''}
+          <div class="font-bold text-[13.5px] text-slate-900 leading-snug pr-4">${dam.name_th}</div>
+          <div class="mt-1.5 p-2 rounded-xl border" style="background-color: ${tint.bg}; border-color: ${tint.border};">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[10px] font-medium text-slate-500 leading-none mb-0.5">ปริมาณน้ำกักเก็บ</div>
+                <div class="text-[19px] font-extrabold leading-none tracking-tight tabular-nums" style="color: ${tint.text};">
+                  ${pct}%
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0" style="background-color: ${tint.badgeBg}; color: ${tint.text};">
+                <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${tint.dot};"></span>
+                ${tint.shortLabel}
+              </span>
+            </div>
+            <div class="relative w-full h-1.5 rounded-full bg-white/90 overflow-hidden border border-black/5 mt-2">
+              <div class="h-full rounded-full transition-all" style="width: ${barWidth}%; background-color: ${tint.bar};"></div>
+              <span class="absolute top-0 bottom-0 left-[80%] w-px bg-slate-400/50"></span>
+              <span class="absolute top-0 bottom-0 left-[90%] w-px bg-slate-500/60"></span>
+            </div>
+            <div class="mt-1.5 flex items-center justify-between gap-1.5 text-[10px]">
+              <span class="text-slate-600 font-medium tabular-nums truncate">${remainingText}</span>
+              ${netBadgeHtml}
+            </div>
+          </div>
+          <div class="mt-1.5 grid grid-cols-2 gap-1.5 text-[10px]">
+            <div class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+              <span class="text-slate-500">ไหลเข้า</span>
+              <span class="font-bold text-slate-800 tabular-nums">${dam.inflow_mcm_day}</span>
+            </div>
+            <div class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+              <span class="text-slate-500">ระบาย</span>
+              <span class="font-bold text-cyan-800 tabular-nums">${dam.outflow_mcm_day}</span>
+            </div>
+          </div>
+          <div class="mt-1 text-[9.5px] text-slate-400 text-right">หน่วย: ล้าน ลบ.ม./วัน</div>
+          <div class="mt-1 flex items-center justify-between gap-2 text-[10px] border-t border-slate-100 pt-1.5">
+            <span class="text-slate-500 truncate">${dam.agency}</span>
+            <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold flex-shrink-0 ${dataStatusBadge.cls}">${dataStatusBadge.label}</span>
+          </div>
+          ${dam.observed_at ? `<div class="text-[9.5px] text-slate-400 mt-0.5 tabular-nums">รายงานวันที่ ${formatThaiDamDate(dam.observed_at)}</div>` : ''}
 
           <button 
             type="button"
             data-action="open-dam-detail" 
             data-dam-id="${dam.id}"
             onclick="if(window.__openTelemetryDamById){window.__openTelemetryDamById('${dam.id}');} if(window.dispatchEvent){window.dispatchEvent(new CustomEvent('open-telemetry-drawer',{detail:{type:'dam',id:'${dam.id}'}}));} return false;"
-            class="w-full mt-2.5 py-2 px-3 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer pointer-events-auto select-none border-none outline-none block text-center"
+            class="w-full mt-2 py-1.5 px-3 rounded-lg bg-cyan-800 hover:bg-cyan-900 active:bg-cyan-950 text-white font-semibold text-[11.5px] flex items-center justify-center transition-colors cursor-pointer pointer-events-auto select-none border-none outline-none"
           >
-            <span>ดูข้อมูลเขื่อน</span>
-            <svg class="w-3.5 h-3.5 pointer-events-none inline" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+            <span>ดูรายละเอียด</span>
           </button>
         </div>
       `;

@@ -498,30 +498,100 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
 
   // 3. Render Dam & Major Reservoir details
   if (dam) {
-    const isCriticalDam = dam.capacity_percentage >= 95;
-    const isWarningDam = dam.capacity_percentage >= 85;
+    const severityTheme = {
+      red: {
+        badge: 'bg-red-600 text-white',
+        cardBg: 'bg-red-50/70',
+        cardBorder: 'border-red-200',
+        text: 'text-red-800',
+        bar: 'bg-red-600',
+      },
+      orange: {
+        badge: 'bg-orange-500 text-white',
+        cardBg: 'bg-orange-50/70',
+        cardBorder: 'border-orange-200',
+        text: 'text-orange-800',
+        bar: 'bg-orange-500',
+      },
+      yellow: {
+        badge: 'bg-amber-400 text-amber-950',
+        cardBg: 'bg-amber-50/70',
+        cardBorder: 'border-amber-200',
+        text: 'text-amber-900',
+        bar: 'bg-amber-500',
+      },
+      green: {
+        badge: 'bg-emerald-600 text-white',
+        cardBg: 'bg-emerald-50/70',
+        cardBorder: 'border-emerald-200',
+        text: 'text-emerald-800',
+        bar: 'bg-emerald-600',
+      },
+    }[dam.severity] ?? {
+      badge: 'bg-emerald-600 text-white',
+      cardBg: 'bg-slate-50',
+      cardBorder: 'border-slate-200',
+      text: 'text-slate-900',
+      bar: 'bg-cyan-600',
+    };
+
+    const pct = Number.isFinite(dam.capacity_percentage) ? dam.capacity_percentage : 0;
+    const remainingMcm = dam.capacity_storage_mcm - dam.current_storage_mcm;
+    const isOverCapacity = remainingMcm < 0;
+    const netFlow = Math.round((dam.inflow_mcm_day - dam.outflow_mcm_day) * 100) / 100;
+    const totalFlow = dam.inflow_mcm_day + dam.outflow_mcm_day;
+    const inflowShare = totalFlow > 0 ? Math.max(8, Math.round((dam.inflow_mcm_day / totalFlow) * 100)) : 50;
+
+    const formattedObservedDate = (() => {
+      if (!dam.observed_at) return null;
+      const datePart = dam.observed_at.slice(0, 10);
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
+      if (match) {
+        const localDate = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        return `รายงานประจำวันที่ ${localDate.toLocaleDateString('th-TH', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        })}`;
+      }
+      const parsed = new Date(dam.observed_at);
+      return Number.isNaN(parsed.getTime())
+        ? dam.observed_at
+        : `ตรวจวัดล่าสุด ${parsed.toLocaleDateString('th-TH', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          })}`;
+    })();
+
+    const locationText = [
+      dam.subdistrict ? `ต.${dam.subdistrict}` : '',
+      dam.district ? `อ.${dam.district}` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
 
     return (
       <div className="fixed inset-y-0 right-0 z-[2000] w-full sm:w-[460px] bg-white shadow-2xl flex flex-col font-sans animate-in slide-in-from-right duration-300 border-l border-slate-200">
         <div className="px-5 pt-[calc(env(safe-area-inset-top,0px)+1rem)] pb-4 sm:py-4 border-b border-slate-100 flex items-start justify-between bg-slate-50/80 flex-shrink-0">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-900 border border-blue-200">
+          <div className="space-y-1.5 min-w-0 pr-3">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-100 text-cyan-900 border border-cyan-200">
                 เขื่อน & อ่างเก็บน้ำ
               </span>
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold text-white ${
-                isCriticalDam ? 'bg-red-600' : isWarningDam ? 'bg-orange-500' : 'bg-emerald-600'
-              }`}>
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${severityTheme.badge}`}>
                 {dam.status_label}
               </span>
             </div>
-            <h3 className="font-bold text-base sm:text-lg text-slate-900 leading-snug">
+            <h3 className="font-bold text-lg text-slate-900 leading-snug">
               {dam.name_th}
             </h3>
-            <p className="text-xs text-slate-500 flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-slate-400" />
-              <span>ต.{dam.subdistrict} {dam.district}</span>
-            </p>
+            {locationText && (
+              <p className="text-xs text-slate-500 flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                <span>{locationText}</span>
+              </p>
+            )}
           </div>
 
           <button
@@ -534,17 +604,139 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          <div className="p-3 rounded-2xl bg-cyan-50/80 border border-cyan-200 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-cyan-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                ชล.
+          {/* Hero Reservoir Storage Gauge */}
+          <div className={`p-4 rounded-2xl border ${severityTheme.cardBg} ${severityTheme.cardBorder} space-y-3`}>
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <div className="text-xs font-medium text-slate-600">ปริมาณน้ำกักเก็บ</div>
+                <div className={`text-4xl font-black tracking-tight tabular-nums leading-none mt-1 ${severityTheme.text}`}>
+                  {pct}%
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-[11px] font-medium text-slate-500">
+                  {isOverCapacity ? 'เกินความจุปกติ' : 'เหลือพื้นที่รับน้ำ'}
+                </div>
+                <div className={`text-base font-bold tabular-nums ${isOverCapacity ? 'text-red-700' : 'text-slate-900'}`}>
+                  {Math.abs(remainingMcm).toLocaleString('th-TH', { maximumFractionDigits: 2 })}
+                  <span className="text-[11px] font-normal text-slate-500 ml-1">ล้าน ลบ.ม.</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative pt-1">
+              <div className="w-full bg-white/90 h-3.5 rounded-full overflow-hidden border border-black/5 relative">
+                <div
+                  className={`h-full rounded-full transition-all ${severityTheme.bar}`}
+                  style={{ width: `${Math.min(Math.max(pct, 0), 100)}%` }}
+                />
+                <span className="absolute top-0 bottom-0 left-[80%] w-px bg-slate-500/40" title="80% เกณฑ์เฝ้าระวัง" />
+                <span className="absolute top-0 bottom-0 left-[90%] w-px bg-slate-700/50" title="90% เกณฑ์เตือนภัย" />
+              </div>
+              <div className="relative h-4 mt-1 text-[10px] text-slate-400 tabular-nums">
+                <span className="absolute left-0">0%</span>
+                <span className="absolute left-[80%] -translate-x-1/2">80%</span>
+                <span className="absolute left-[90%] -translate-x-1/2 text-slate-500 font-medium">90%</span>
+                <span className="absolute right-0">100%</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-black/5 text-center">
+              <div>
+                <div className="text-[10.5px] text-slate-500">น้ำปัจจุบัน</div>
+                <div className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                  {dam.current_storage_mcm.toLocaleString('th-TH', { maximumFractionDigits: 2 })}
+                </div>
+              </div>
+              <div className="border-x border-black/5">
+                <div className="text-[10.5px] text-slate-500">ความจุปกติ</div>
+                <div className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                  {dam.capacity_storage_mcm.toLocaleString('th-TH', { maximumFractionDigits: 2 })}
+                </div>
               </div>
               <div>
-                <div className="text-xs font-bold text-cyan-950 flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-cyan-600" />
-                  <span>ศูนย์ปฏิบัติการน้ำอัจฉริยะ SWOC</span>
+                <div className="text-[10.5px] text-slate-500">{isOverCapacity ? 'เกินความจุ' : 'รับเพิ่มได้'}</div>
+                <div className={`text-sm font-bold tabular-nums mt-0.5 ${isOverCapacity ? 'text-red-700' : 'text-emerald-700'}`}>
+                  {Math.abs(remainingMcm).toLocaleString('th-TH', { maximumFractionDigits: 2 })}
                 </div>
-                <div className="text-[11px] text-cyan-800">{dam.agency}</div>
+              </div>
+            </div>
+            <div className="text-[10px] text-slate-500 text-center">หน่วยปริมาตร: ล้านลูกบาศก์เมตร (ล้าน ลบ.ม.)</div>
+          </div>
+
+          {/* Water Balance: Inflow vs Outflow */}
+          <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-800">สมดุลน้ำรายวัน</span>
+              <span className="text-[10.5px] text-slate-400">ล้าน ลบ.ม./วัน</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span>น้ำไหลเข้าอ่าง</span>
+                </div>
+                <div className="text-2xl font-black text-slate-900 tabular-nums mt-1 leading-none">
+                  {dam.inflow_mcm_day.toLocaleString('th-TH', { maximumFractionDigits: 2 })}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="flex items-center justify-end gap-1.5 text-xs text-slate-500">
+                  <span>ระบายออกจากอ่าง</span>
+                  <span className="w-2 h-2 rounded-full bg-cyan-600" />
+                </div>
+                <div className="text-2xl font-black text-slate-900 tabular-nums mt-1 leading-none">
+                  {dam.outflow_mcm_day.toLocaleString('th-TH', { maximumFractionDigits: 2 })}
+                </div>
+              </div>
+            </div>
+
+            {totalFlow > 0 && (
+              <div className="w-full h-2 rounded-full overflow-hidden bg-slate-100 flex">
+                <div className="h-full bg-emerald-500 transition-all" style={{ width: `${inflowShare}%` }} />
+                <div className="h-full bg-cyan-600 flex-1 transition-all" />
+              </div>
+            )}
+
+            <div
+              className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 ${
+                netFlow > 0.01
+                  ? 'bg-orange-50 text-orange-800 border border-orange-200/80'
+                  : netFlow < -0.01
+                  ? 'bg-sky-50 text-sky-800 border border-sky-200/80'
+                  : 'bg-slate-50 text-slate-700 border border-slate-200/80'
+              }`}
+            >
+              <span>
+                {netFlow > 0.01
+                  ? '↗ น้ำในอ่างเพิ่มขึ้นสุทธิ'
+                  : netFlow < -0.01
+                  ? '↘ น้ำในอ่างลดลงสุทธิ'
+                  : '→ น้ำไหลเข้าและระบายสมดุล'}
+              </span>
+              <span className="tabular-nums font-bold">
+                {netFlow > 0.01 ? '+' : ''}
+                {netFlow.toFixed(2)} ล้าน ลบ.ม./วัน
+              </span>
+            </div>
+          </div>
+
+          {/* Official Source & Date */}
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-cyan-800 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
+                ชล.
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 flex items-center gap-1 truncate">
+                  <ShieldCheck className="w-3.5 h-3.5 text-cyan-700 flex-shrink-0" />
+                  <span className="truncate">{dam.agency}</span>
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1 truncate">
+                  <Clock className="w-3 h-3 flex-shrink-0" />
+                  <span className="truncate">{formattedObservedDate || 'ศูนย์ปฏิบัติการน้ำอัจฉริยะ SWOC'}</span>
+                </div>
               </div>
             </div>
             {dam.source_url && (
@@ -552,77 +744,23 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
                 href={dam.source_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-cyan-700 hover:text-cyan-900 p-1 rounded-lg hover:bg-cyan-100 transition-colors"
+                className="text-cyan-800 hover:text-cyan-950 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-cyan-50 text-[11px] font-semibold flex items-center gap-1 flex-shrink-0 transition-colors"
+                aria-label="เปิดแหล่งข้อมูลกรมชลประทาน"
               >
-                <ArrowUpRight className="w-4 h-4" />
+                <span>ต้นทาง</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
               </a>
             )}
           </div>
-
-          {/* Dam Storage Level Progress Gauge */}
-          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-500 font-semibold">ปริมาณน้ำกักเก็บปัจจุบัน</span>
-              <span className="text-xl font-black text-blue-900">
-                {dam.capacity_percentage}%
-              </span>
-            </div>
-            <div className="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all ${
-                  isCriticalDam ? 'bg-red-500' : isWarningDam ? 'bg-amber-500' : 'bg-blue-600'
-                }`}
-                style={{ width: `${Math.min(dam.capacity_percentage, 100)}%` }}
-              />
-            </div>
-            <div className="flex justify-between text-[11px] text-slate-500 pt-0.5">
-              <span>ปัจจุบัน: <b>{dam.current_storage_mcm}</b> ล้าน ลบ.ม.</span>
-              <span>ความจุอ่าง: <b>{dam.capacity_storage_mcm}</b> ล้าน ลบ.ม.</span>
-            </div>
-          </div>
-
-          {/* Inflow vs Outflow Cards */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="p-3 bg-emerald-50/70 rounded-2xl border border-emerald-200 text-center">
-              <span className="text-xs text-emerald-800 block font-medium">น้ำไหลลงอ่าง (Inflow)</span>
-              <span className="text-xl font-black text-emerald-900 mt-1 block">
-                {dam.inflow_mcm_day} <span className="text-xs font-normal text-emerald-700">ล้าน ลบ.ม./วัน</span>
-              </span>
-              <span className="text-[10px] text-emerald-600 mt-0.5 block">มวลน้ำจากเทือกเขา</span>
-            </div>
-
-            <div className="p-3 bg-blue-50/70 rounded-2xl border border-blue-200 text-center">
-              <span className="text-xs text-blue-800 block font-medium">การระบายน้ำ (Outflow)</span>
-              <span className="text-xl font-black text-blue-900 mt-1 block">
-                {dam.outflow_mcm_day} <span className="text-xs font-normal text-blue-700">ล้าน ลบ.ม./วัน</span>
-              </span>
-              <span className="text-[10px] text-blue-600 mt-0.5 block">ระบายสู่ลำน้ำสาขา</span>
-            </div>
-          </div>
-
-          {/* Description */}
-          <div className="space-y-1.5 bg-slate-50/60 p-3.5 rounded-2xl border border-slate-200">
-            <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-blue-600" />
-              <span>การบริหารจัดการน้ำของอ่างเก็บน้ำ</span>
-            </span>
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-              {dam.description}
-            </p>
-            <div className="pt-2 text-[11px] text-slate-400 flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              <span>ตรวจวัดเมื่อ: {new Date(dam.observed_at).toLocaleTimeString('th-TH')} น.</span>
-            </div>
-          </div>
         </div>
 
-        <div className="p-4 border-t border-slate-100 bg-white grid grid-cols-2 gap-2">
+        <div className="p-4 border-t border-slate-100 bg-white grid grid-cols-2 gap-2.5">
           <button
             onClick={onOpenEmergency}
-            className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-xs sm:text-sm border border-blue-200 transition-colors"
+            className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-900 font-bold text-xs sm:text-sm border border-cyan-200 transition-colors cursor-pointer"
           >
-            <PhoneCall className="w-4 h-4 text-blue-600" />
-            <span>สายด่วนน้ำชลประทาน 1460</span>
+            <PhoneCall className="w-4 h-4 text-cyan-700" />
+            <span>สายด่วนชลประทาน 1460</span>
           </button>
           <a
             href={`https://www.google.com/maps/dir/?api=1&destination=${dam.latitude},${dam.longitude}`}
@@ -631,7 +769,7 @@ export const TelemetryDetailDrawer: React.FC<TelemetryDetailDrawerProps> = ({
             className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm transition-colors text-center"
           >
             <Compass className="w-4 h-4" />
-            <span>ดูพิกัดเขื่อน</span>
+            <span>นำทางไปเขื่อน</span>
           </a>
         </div>
       </div>
