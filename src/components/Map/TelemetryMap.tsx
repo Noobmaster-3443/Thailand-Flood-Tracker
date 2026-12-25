@@ -743,12 +743,20 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
         const trendHtml = (() => {
           if (!isWater || !station.trend) return '';
           if (station.trend === 'rising') {
-            const cm = station.trend_delta_m !== undefined ? Math.round(Math.abs(station.trend_delta_m) * 100) : 0;
-            return `<span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-orange-700 bg-orange-100/80 px-1.5 py-0.5 rounded-md tabular-nums">↗ ขึ้น${cm > 0 ? ` ${cm} ซม.` : ''}</span>`;
+            const absM = station.trend_delta_m !== undefined ? Math.abs(station.trend_delta_m) : 0;
+            if (absM >= 2) {
+              return `<span class="inline-flex items-center gap-0.5 text-[10px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-md tabular-nums" title="ค่ากระโดดจากรอบก่อนหน้า อาจเกิดจากเซ็นเซอร์หรือการรีเซ็ตฐาน">↗ +${absM.toFixed(2)} ม.*</span>`;
+            }
+            const label = absM >= 1 ? `${absM.toFixed(2)} ม.` : absM > 0 ? `${Math.round(absM * 100)} ซม.` : '';
+            return `<span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-orange-700 bg-orange-100/80 px-1.5 py-0.5 rounded-md tabular-nums">↗ ขึ้น${label ? ` ${label}` : ''}</span>`;
           }
           if (station.trend === 'falling') {
-            const cm = station.trend_delta_m !== undefined ? Math.round(Math.abs(station.trend_delta_m) * 100) : 0;
-            return `<span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-sky-700 bg-sky-100/80 px-1.5 py-0.5 rounded-md tabular-nums">↘ ลดลง${cm > 0 ? ` ${cm} ซม.` : ''}</span>`;
+            const absM = station.trend_delta_m !== undefined ? Math.abs(station.trend_delta_m) : 0;
+            if (absM >= 2) {
+              return `<span class="inline-flex items-center gap-0.5 text-[10px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-md tabular-nums" title="ค่ากระโดดจากรอบก่อนหน้า อาจเกิดจากเซ็นเซอร์หรือการรีเซ็ตฐาน">↘ -${absM.toFixed(2)} ม.*</span>`;
+            }
+            const label = absM >= 1 ? `${absM.toFixed(2)} ม.` : absM > 0 ? `${Math.round(absM * 100)} ซม.` : '';
+            return `<span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-sky-700 bg-sky-100/80 px-1.5 py-0.5 rounded-md tabular-nums">↘ ลดลง${label ? ` ${label}` : ''}</span>`;
           }
           return `<span class="inline-flex items-center gap-0.5 text-[10px] font-medium text-slate-600 bg-white/80 px-1.5 py-0.5 rounded-md border border-slate-200/70">→ ทรงตัว</span>`;
         })();
@@ -757,7 +765,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
         const barWidth = Math.min(Math.max(capacityPct, 0), 100);
         const gaugeHtml = hasCapacity
           ? `
-            <div class="mt-2 pt-2 border-t" style="border-color: ${tint.border};">
+            <div class="mt-1.5 pt-1.5 border-t" style="border-color: ${tint.border};">
               <div class="flex items-center justify-between gap-2 text-[10px] mb-1">
                 <span class="text-slate-600 font-medium">ความจุลำน้ำ</span>
                 <span class="font-bold tabular-nums" style="color: ${tint.text}">${capacityPct.toFixed(0)}%</span>
@@ -771,7 +779,7 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
 
         const waterSublineHtml = hasWater
           ? `
-            <div class="mt-1.5 flex items-center justify-between gap-2 flex-wrap">
+            <div class="mt-1 flex items-center justify-between gap-1.5 flex-wrap">
               <span class="text-[10px] text-slate-500 tabular-nums" title="เมตรเหนือระดับน้ำทะเลปานกลาง">
                 ${station.water_level_m_msl} ม.รทก.${station.bank_level_m_msl !== undefined ? ` (ตลิ่ง ${station.bank_level_m_msl} ม.)` : ''}
               </span>
@@ -781,44 +789,47 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
           : '';
 
         const datumNoteHtml = station.datum_note
-          ? `<div class="mt-2 px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-[10px] text-slate-600 leading-snug">ⓘ ${station.datum_note}</div>`
+          ? `<div class="mt-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-[10px] text-slate-600 leading-snug truncate" title="${station.datum_note}">ⓘ ${station.datum_note}</div>`
           : '';
 
-        const riverSubtitleHtml = isWater && station.river_name && station.river_name !== station.basin_name
-          ? `<div class="text-[11px] text-slate-500 mt-0.5 truncate">${station.river_name}</div>`
+        const isRiverDuplicate = Boolean(
+          station.river_name && station.name_th && station.name_th.includes(station.river_name.trim())
+        );
+        const riverSubtitleHtml = isWater && station.river_name && station.river_name !== station.basin_name && !isRiverDuplicate
+          ? `<div class="text-[10px] text-slate-500 mt-0.5 truncate">${station.river_name}</div>`
           : '';
 
         const metricHtml = hasWater
           ? hasDiff
             ? `
-              <div class="text-[10px] font-medium text-slate-500 mb-0.5">${station.diff_from_bank! > 0 ? 'สูงกว่าตลิ่ง' : 'ต่ำกว่าตลิ่ง'}</div>
+              <div class="text-[10px] font-medium text-slate-500 leading-tight mb-0.5">${station.diff_from_bank! > 0 ? 'สูงกว่าตลิ่ง' : 'ต่ำกว่าตลิ่ง'}</div>
               <div class="flex items-baseline gap-1 leading-none">
-                <span class="text-[22px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${Math.abs(station.diff_from_bank!).toFixed(2)}</span>
-                <span class="text-[11px] font-semibold" style="color: ${tint.text}">ม.</span>
+                <span class="text-[19px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${Math.abs(station.diff_from_bank!).toFixed(2)}</span>
+                <span class="text-[10px] font-semibold" style="color: ${tint.text}">ม.</span>
               </div>
             `
             : `
               <div class="flex items-baseline gap-1 leading-none">
-                <span class="text-[22px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${station.water_level_m_msl}</span>
-                <span class="text-[11px] font-semibold" style="color: ${tint.text}" title="เมตรเหนือระดับน้ำทะเลปานกลาง">ม.รทก.</span>
+                <span class="text-[19px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${station.water_level_m_msl}</span>
+                <span class="text-[10px] font-semibold" style="color: ${tint.text}" title="เมตรเหนือระดับน้ำทะเลปานกลาง">ม.รทก.</span>
               </div>
-              <div class="text-[10px] text-slate-500 mt-1">ระดับตลิ่ง ${station.bank_level_m_msl ?? '-'} ม.</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">ระดับตลิ่ง ${station.bank_level_m_msl ?? '-'} ม.</div>
             `
           : hasRoadDepth
           ? `
             <div class="flex items-baseline gap-1 leading-none">
-              <span class="text-[22px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${station.water_depth_cm}</span>
-              <span class="text-[11px] font-semibold" style="color: ${tint.text}">ซม.</span>
+              <span class="text-[19px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${station.water_depth_cm}</span>
+              <span class="text-[10px] font-semibold" style="color: ${tint.text}">ซม.</span>
             </div>
-            <div class="text-[10px] text-slate-500 mt-1">${station.passable_for_vehicles ? 'สัญจรได้' : 'ห้ามรถเล็กผ่าน'}</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">${station.passable_for_vehicles ? 'สัญจรได้' : 'ห้ามรถเล็กผ่าน'}</div>
           `
           : hasRain
           ? `
             <div class="flex items-baseline gap-1 leading-none">
-              <span class="text-[22px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${station.rain_24h_mm}</span>
-              <span class="text-[11px] font-semibold" style="color: ${tint.text}">มม.</span>
+              <span class="text-[19px] font-extrabold tracking-tight tabular-nums" style="color: ${tint.text}">${station.rain_24h_mm}</span>
+              <span class="text-[10px] font-semibold" style="color: ${tint.text}">มม.</span>
             </div>
-            <div class="text-[10px] text-slate-500 mt-1">ปริมาณฝนสะสม 24 ชม.</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">ปริมาณฝนสะสม 24 ชม.</div>
           `
           : `<div class="text-xs font-semibold" style="color: ${tint.text}">${isRoad ? 'ไม่มีข้อมูลสด' : station.severity_label}</div>`;
 
@@ -859,23 +870,23 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
           : station.severity_label;
 
         return `
-          <div class="p-1 font-sans min-w-[268px] max-w-[308px] text-slate-800 select-text">
-            <div class="pr-5">
-              <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                <span class="w-4 h-4 rounded-md flex items-center justify-center flex-shrink-0" style="background-color: ${col.hex}">${iconSvg}</span>
+          <div class="p-0.5 font-sans min-w-[236px] max-w-[256px] text-slate-800 select-text">
+            <div class="pr-4">
+              <div class="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+                <span class="w-3.5 h-3.5 rounded flex items-center justify-center flex-shrink-0" style="background-color: ${col.hex}">${iconSvg}</span>
                 <span>${typeLabel}</span>
                 <span class="text-slate-300">/</span>
                 <span class="font-medium text-slate-400 tabular-nums">${station.station_code}</span>
               </div>
-              <div class="font-bold text-[15px] text-slate-900 leading-snug mt-0.5">${station.name_th}</div>
+              <div class="font-bold text-[13.5px] text-slate-900 leading-snug mt-0.5">${station.name_th}</div>
               ${riverSubtitleHtml}
             </div>
 
-            <div class="mt-2.5 rounded-xl px-3 py-2.5 border" style="background-color: ${tint.bg}; border-color: ${tint.border};">
-              <div class="flex items-start justify-between gap-3">
+            <div class="mt-1.5 rounded-xl px-2.5 py-2 border" style="background-color: ${tint.bg}; border-color: ${tint.border};">
+              <div class="flex items-start justify-between gap-2">
                 <div>${metricHtml}</div>
                 <div class="text-right flex-shrink-0 pt-0.5">
-                  <div class="inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap" style="color: ${tint.text}">
+                  <div class="inline-flex items-center gap-1 text-[11px] font-bold whitespace-nowrap" style="color: ${tint.text}">
                     <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: ${isLowWater ? '#d97706' : col.hex}"></span>
                     <span>${statusText}</span>
                   </div>
@@ -887,18 +898,18 @@ export const TelemetryMap: React.FC<TelemetryMapProps> = ({
 
             ${datumNoteHtml}
 
-            <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px]">
+            <div class="mt-1.5 flex items-center justify-between gap-2 text-[10px]">
               <span class="text-slate-500 truncate">${station.source_name_th}</span>
-              <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold flex-shrink-0 ${dataStatusBadge.cls}">${dataStatusBadge.label}</span>
+              <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold flex-shrink-0 ${dataStatusBadge.cls}">${dataStatusBadge.label}</span>
             </div>
-            <div class="text-[10px] text-slate-400 mt-1 tabular-nums">${station.data_status === 'LIVE' && station.observed_at ? `ตรวจวัดล่าสุด ${timeText}` : timeText}</div>
+            <div class="text-[9.5px] text-slate-400 mt-0.5 tabular-nums">${station.data_status === 'LIVE' && station.observed_at ? `ตรวจวัดล่าสุด ${timeText}` : timeText}</div>
 
             <button
               type="button"
               data-action="open-station-detail"
               data-station-id="${station.id}"
               onclick="if(window.__openTelemetryStationById){window.__openTelemetryStationById('${station.id}');} if(window.dispatchEvent){window.dispatchEvent(new CustomEvent('open-telemetry-drawer',{detail:{type:'station',stationId:'${station.id}'}}));} return false;"
-              class="w-full mt-2.5 py-2 px-3 rounded-xl bg-blue-600 active:bg-blue-800 hover:bg-blue-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer pointer-events-auto select-none border-none outline-none"
+              class="w-full mt-2 py-1.5 px-3 rounded-lg bg-blue-600 active:bg-blue-800 hover:bg-blue-700 text-white font-semibold text-[11.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer pointer-events-auto select-none border-none outline-none"
             >
               <span>ดูรายละเอียด</span>
             </button>
