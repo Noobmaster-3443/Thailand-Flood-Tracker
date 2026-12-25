@@ -34,6 +34,8 @@ import { PRACHINBURI_DISTRICTS } from '@/data/prachinburi-locations';
 import { CheckCircle2 } from 'lucide-react';
 import { BkkRoadFloodSensor } from '@/types/bkk-road-flood';
 
+const PROVINCE_MAP = new Map(THAILAND_PROVINCES.map((p) => [p.id, p]));
+
 export default function HomePage() {
   const [stations, setStations] = useState<TelemetryStation[]>([]);
   const stationsCountRef = useRef(0);
@@ -324,7 +326,7 @@ export default function HomePage() {
         const matchDistrict = sta.district.toLowerCase().includes(query);
         const matchSubdistrict = sta.subdistrict.toLowerCase().includes(query);
         const matchRiver = sta.river_name?.toLowerCase().includes(query) ?? false;
-        const provObj = THAILAND_PROVINCES.find((p) => p.id === (sta.province || 'prachinburi'));
+        const provObj = PROVINCE_MAP.get(sta.province || 'prachinburi');
         const matchProv =
           (sta.province || '').toLowerCase().includes(query) ||
           (provObj?.name_th.toLowerCase().includes(query) ?? false) ||
@@ -374,7 +376,7 @@ export default function HomePage() {
         const matchName = dam.name_th.toLowerCase().includes(query);
         const matchEn = dam.name_en.toLowerCase().includes(query);
         const matchDist = dam.district.toLowerCase().includes(query);
-        const provObj = THAILAND_PROVINCES.find((p) => p.id === dam.province);
+        const provObj = dam.province ? PROVINCE_MAP.get(dam.province) : undefined;
         const matchProv =
           (dam.province || '').toLowerCase().includes(query) ||
           (provObj?.name_th.toLowerCase().includes(query) ?? false) ||
@@ -461,6 +463,50 @@ export default function HomePage() {
   const floodedRoadCount = useMemo(() => {
     return bmaRoadSensors.filter((s) => s.status === 'warning' || s.status === 'critical').length;
   }, [bmaRoadSensors]);
+
+  // Single-pass summary counts for MobileDashboardBottomSheet
+  const stationSummaryCounts = useMemo(() => {
+    let criticalCount = 0;
+    let warningCount = 0;
+    let totalActiveStations = 0;
+    for (const s of filteredStations) {
+      if (s.data_status !== 'STATIC') {
+        totalActiveStations++;
+        if (s.severity === 'red') criticalCount++;
+        else if (s.severity === 'orange') warningCount++;
+      }
+    }
+    return { criticalCount, warningCount, totalActiveStations };
+  }, [filteredStations]);
+
+  // Stable callbacks so React.memo(TelemetryMap) skips re-renders on unrelated UI changes
+  const handleSelectStation = useCallback((s: TelemetryStation | null) => {
+    clearAllSelections();
+    setSelectedStation(s);
+  }, [clearAllSelections]);
+
+  const handleSelectHighwayAlert = useCallback((h: HighwayDisasterAlert | null) => {
+    clearAllSelections();
+    setSelectedHighwayAlert(h);
+  }, [clearAllSelections]);
+
+  const handleSelectDam = useCallback((d: DamReservoirInfo | null) => {
+    clearAllSelections();
+    setSelectedDam(d);
+  }, [clearAllSelections]);
+
+  const handleSelectFlashFlood = useCallback((f: FlashFloodAlert | null) => {
+    clearAllSelections();
+    setSelectedFlashFlood(f);
+  }, [clearAllSelections]);
+
+  const handleSelectShelter = useCallback((s: EvacuationShelter | null) => {
+    clearAllSelections();
+    setSelectedShelter(s);
+  }, [clearAllSelections]);
+
+  const handleOpenWeatherModal = useCallback(() => setIsWeatherModalOpen(true), []);
+  const handleOpenToxinMode = useCallback(() => setIsToxinMode(true), []);
 
   if (isToxinMode) {
     return <DynamicToxinContaminationMap onClose={() => setIsToxinMode(false)} />;
@@ -592,9 +638,9 @@ export default function HomePage() {
             sheetState={mobileSheetState}
             onSheetStateChange={setMobileSheetState}
             activeProvinceName={activeProvince === 'all' ? 'ทั่วประเทศ (77 จว.)' : (THAILAND_PROVINCES.find((p) => p.id === activeProvince)?.name_th || 'กรุงเทพมหานคร')}
-            criticalCount={filteredStations.filter((s) => s.severity === 'red' && s.data_status !== 'STATIC').length}
-            warningCount={filteredStations.filter((s) => s.severity === 'orange' && s.data_status !== 'STATIC').length}
-            totalActiveStations={filteredStations.filter((s) => s.data_status !== 'STATIC').length}
+            criticalCount={stationSummaryCounts.criticalCount}
+            warningCount={stationSummaryCounts.warningCount}
+            totalActiveStations={stationSummaryCounts.totalActiveStations}
             highTideMorningPeak={SHOW_STATIC_TIDE_ALERT && highTide ? highTide.morning_peak_m_msl : null}
             highTideTime={SHOW_STATIC_TIDE_ALERT && highTide ? highTide.morning_peak_time : null}
             onOpenHighTide={() => {
@@ -670,32 +716,17 @@ export default function HomePage() {
                 selectedDam={selectedDam}
                 selectedFlashFlood={selectedFlashFlood}
                 selectedShelter={selectedShelter}
-                onSelectStation={(s) => {
-                  clearAllSelections();
-                  setSelectedStation(s);
-                }}
-                onSelectHighwayAlert={(h) => {
-                  clearAllSelections();
-                  setSelectedHighwayAlert(h);
-                }}
-                onSelectDam={(d) => {
-                  clearAllSelections();
-                  setSelectedDam(d);
-                }}
-                onSelectFlashFlood={(f) => {
-                  clearAllSelections();
-                  setSelectedFlashFlood(f);
-                }}
-                onSelectShelter={(s) => {
-                  clearAllSelections();
-                  setSelectedShelter(s);
-                }}
+                onSelectStation={handleSelectStation}
+                onSelectHighwayAlert={handleSelectHighwayAlert}
+                onSelectDam={handleSelectDam}
+                onSelectFlashFlood={handleSelectFlashFlood}
+                onSelectShelter={handleSelectShelter}
                 selectedDistrict={filter.district}
                 selectedProvince={activeProvince}
                 searchQuery={filter.searchQuery}
                 isFilterPanelOpen={isFilterPanelOpen}
-                onOpenWeatherModal={() => setIsWeatherModalOpen(true)}
-                onOpenToxinMode={() => setIsToxinMode(true)}
+                onOpenWeatherModal={handleOpenWeatherModal}
+                onOpenToxinMode={handleOpenToxinMode}
                 isBottomSheetExpanded={mobileSheetState === 'expanded'}
               />
             </div>
