@@ -119,7 +119,7 @@ export async function fetchThaiWaterWaterLevels(timeoutMs: number = 8000): Promi
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) PrachinburiFloodTracker/1.0',
         Accept: 'application/json',
       },
-      next: { revalidate: 300 }, // 5 min cache
+      cache: 'no-store', // Caching is handled by getWithCache() so Vercel Data Cache won't pin stale responses
     });
 
     clearTimeout(timer);
@@ -317,7 +317,7 @@ export async function fetchThaiWaterRainfall(timeoutMs: number = 8000): Promise<
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) PrachinburiFloodTracker/1.0',
         Accept: 'application/json',
       },
-      next: { revalidate: 300 },
+      cache: 'no-store', // Caching is handled by getWithCache() so Vercel Data Cache won't pin stale responses
     });
 
     clearTimeout(timer);
